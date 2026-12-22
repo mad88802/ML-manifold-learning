@@ -1,0 +1,50 @@
+{# Pipeline stepper — expects: active_dataset, active_pipeline_phase, compact_nav #}
+{% set steps = [
+  ('eda',           '01', 'EDA',               url_for('view_case_detail', dataset_name=active_dataset, case_name='descriptive'),
+     '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  ('preprocessing', '02', 'Preprocessing',     url_for('view_phase_detail', dataset_name=active_dataset, phase_name='preprocessing'),
+     '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
+  ('matrix',        '03', 'Input Matrix',      url_for('view_phase_detail', dataset_name=active_dataset, phase_name='matrix'),
+     '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  ('model',         '04', 'Manifold Learning', url_for('view_phase_detail', dataset_name=active_dataset, phase_name='model'),
+     '<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="2.5"/>'),
+] %}
+{# Titres affichés au survol de chaque étape (liens directs vers les panneaux de l'étape) #}
+{% set eda_items = [('descriptive','Overview'),('noise','Noise'),('outliers','Outliers'),('distribution','Distributions'),('feature-importance','Feature importance'),('quality','Data quality')] %}
+{% set pp_items = [('overview','Aperçu'),('dups','Doublons'),('useless','Colonnes inutiles'),('missing','Valeurs manquantes'),('outliers','Outliers'),('noise','Bruit'),('encoding','Encodage'),('scaling','Feature Scaling'),('balance','Déséquilibre des classes')] %}
+{% set mx_items = [('xy','Matrice X & étiquettes y'),('scaling','StandardScaler vs Normalisé [0,1]'),('pca','Pré-réduction PCA (50D)'),('preview','Aperçu & enregistrer')] %}
+{% set md_items = [('kpca','Kernel PCA (k-PCA)'),('tsne','t-SNE'),('isomap','Isomap'),('umap','UMAP'),('compare','Comparaison')] %}
+<div class="cycle-pipeline-wrapper {% if compact_nav %}compact{% endif %}">
+  <nav class="pipeline-stepper" aria-label="Étapes du pipeline Manifold Learning">
+    {% for key, num, label, href, icon in steps %}
+      <div class="pstep-item" data-step="{{ key }}">
+        <a href="{{ href }}" class="pstep {% if active_pipeline_phase == key or (active_pipeline_phase == 'split' and key == 'matrix') %}active{% endif %}"
+           {% if active_pipeline_phase == key %}aria-current="step"{% endif %} aria-haspopup="true">
+          <span class="pstep-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ icon|safe }}</svg>
+          </span>
+          <span class="pstep-index">{{ num }}</span>
+          <span class="pstep-label">{{ label }}</span>
+        </a>
+        <div class="pstep-menu" role="menu" aria-label="{{ label }}">
+          {% if key == 'eda' %}
+            {% for k, t in eda_items %}<a role="menuitem" href="{{ url_for('view_case_detail', dataset_name=active_dataset, case_name=k) }}">{{ t }}<span class="pstep-menu-arrow" aria-hidden="true">&rsaquo;</span></a>{% endfor %}
+          {% elif key == 'preprocessing' %}
+            {% for k, t in pp_items %}<a role="menuitem" href="{{ href }}#pp-{{ k }}">{{ t }}<span class="pstep-menu-arrow" aria-hidden="true">&rsaquo;</span></a>{% endfor %}
+          {% elif key == 'matrix' %}
+            {% for k, t in mx_items %}<a role="menuitem" href="{{ href }}#mx-{{ k }}">{{ t }}<span class="pstep-menu-arrow" aria-hidden="true">&rsaquo;</span></a>{% endfor %}
+          {% else %}
+            {% for k, t in md_items %}<a role="menuitem" href="{{ url_for('view_model_task', dataset_name=active_dataset, task='manifold') }}#{{ k }}">{{ t }}<span class="pstep-menu-arrow" aria-hidden="true">&rsaquo;</span></a>{% endfor %}
+          {% endif %}
+        </div>
+      </div>
+      {% if not loop.last %}
+        <span class="pstep-separator" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      {% endif %}
+    {% endfor %}
+  </nav>
+</div>

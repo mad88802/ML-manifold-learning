@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phase 1 · Image EDA — {{ active_dataset }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>try{var a=localStorage.getItem('mls.accent');if(a)document.documentElement.dataset.accent=a;if(localStorage.getItem('mls.chartsmode')==='dark')document.documentElement.classList.add('charts-dark')}catch(e){}</script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🖼️</text></svg>">
+  <style>
+    .ie-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:.85rem;margin-bottom:1.3rem}
+    .ie-stat{background:var(--bg-card);border:1.5px solid var(--border-subtle);border-radius:14px;padding:.85rem 1rem}
+    .ie-stat small{display:block;color:var(--text-muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.03em}
+    .ie-stat b{display:block;font-size:1.25rem;margin-top:.2rem;font-variant-numeric:tabular-nums}
+    .ie-card{background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:16px;padding:1.2rem 1.35rem;margin-bottom:1.2rem}
+    .ie-table{width:100%;border-collapse:collapse;font-size:.86rem}
+    .ie-table th,.ie-table td{padding:.55rem .75rem;border-bottom:1px solid var(--border-subtle);text-align:left}
+    .ie-table th{color:var(--text-muted);font-size:.74rem;text-transform:uppercase}
+    .ie-gal-cls{margin-bottom:1.4rem}
+    .ie-gal-cls h4{margin:0 0 .55rem;font-size:.98rem;display:flex;align-items:center;gap:.5rem}
+    .ie-gal-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.75rem}
+    .ie-thumb{background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:12px;overflow:hidden;padding:.45rem;text-align:center}
+    .ie-thumb img{width:100%;height:115px;object-fit:contain;background:#0b1120;border-radius:8px;display:block}
+    .ie-thumb small{display:block;margin-top:.35rem;font-size:.7rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ie-pill{display:inline-block;padding:.15rem .55rem;border-radius:999px;font-size:.74rem;font-weight:600;background:rgb(var(--ac-1) / .14);color:rgb(var(--ac-1))}
+  </style>
+</head>
+<body class="case-detail-page eda-page" data-dataset="{{ active_dataset }}" style="margin:0;padding:0;">
+  <div style="max-width:1400px;margin:1.5rem auto 0;padding:0 1.5rem;">
+    <div class="topbar" style="margin-bottom:1.25rem;">
+      <a href="{{ url_for('view_dataset', dataset_name=active_dataset) }}" class="btn btn-outline">← Pipeline ML</a>
+      <div class="dataset-pill"><img class="pill-cover" src="{{ url_for('dataset_cover', name=active_dataset) }}" alt=""><span>Dataset Images : <strong>{{ active_dataset }}</strong></span></div>
+      <a href="{{ url_for('view_phase_detail', dataset_name=active_dataset, phase_name='preprocessing') }}" class="btn btn-primary" style="margin-left:auto">Phase 2 : Prétraitement Images ➔</a>
+    </div>
+  </div>
+
+  <div class="eda-page-wrapper" style="max-width:1320px;margin:0 auto;padding:0 1.5rem 4rem;">
+    <h1 style="font-size:1.85rem;margin:.5rem 0 1.1rem">Phase 1 — Compréhension &amp; Exploration du Dataset d'Images (EDA)</h1>
+
+    <!-- KPIs de description -->
+    <div class="ie-grid">
+      <div class="ie-stat"><small>Nombre total d'images</small><b>{{ "{:,}".format(eda.n_images) }}</b></div>
+      <div class="ie-stat"><small>Nombre de classes</small><b>{{ eda.n_classes }}</b></div>
+      <div class="ie-stat"><small>Dimensions</small><b>{% for d in eda.dimensions[:2] %}{{ d.width }}×{{ d.height }}{% if not loop.last %}, {% endif %}{% endfor %}</b></div>
+      <div class="ie-stat"><small>Formats</small><b>{{ eda.formats.keys()|join(', ') }}</b></div>
+      <div class="ie-stat"><small>Mode couleur</small><b>{{ eda.color_modes.keys()|join(', ') }}</b></div>
+      <div class="ie-stat"><small>Corrompues / Doublons</small><b>{{ eda.n_corrupted }} / {{ eda.n_duplicates }}</b></div>
+    </div>
+
+    <!-- Table de description & Déséquilibre des classes -->
+    <div class="ie-card">
+      <h2 style="margin:0 0 .8rem;font-size:1.1rem">1. Distribution des classes &amp; déséquilibre (ratio max/min : <b>{{ eda.imbalance_ratio }}×</b>)</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.2rem;align-items:start">
+        <div style="overflow-x:auto">
+          <table class="ie-table">
+            <thead><tr><th>Classe</th><th>Nombre d'images</th><th>Part (%)</th></tr></thead>
+            <tbody>
+              {% for c in eda.classes %}
+              <tr><td><b>{{ c.label }}</b></td><td>{{ "{:,}".format(c.count) }}</td><td>{{ c.percent }} %</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% if eda.splits|length > 1 or 'train' in eda.splits %}
+          <p style="font-size:.82rem;color:var(--text-secondary);margin:.8rem 0 0">
+            <b>Sous-dossiers d'origine :</b> {% for sp, cnt in eda.splits.items() %}<span class="ie-pill" style="margin-right:.35rem">{{ sp }}: {{ "{:,}".format(cnt) }}</span>{% endfor %}
+          </p>
+          {% endif %}
+        </div>
+        <div id="ie-class-chart" style="min-height:280px"></div>
+      </div>
+    </div>
+
+    <!-- Intégrité & Regroupement patient -->
+    <div class="ie-card">
+      <h2 style="margin:0 0 .6rem;font-size:1.1rem">2. Intégrité des images &amp; Structure patient</h2>
+      <ul style="margin:0;padding-left:1.2rem;font-size:.88rem;line-height:1.7;color:var(--text-secondary)">
+        <li><b>Dimensions détectées :</b> {% for d in eda.dimensions %}{{ d.width }}×{{ d.height }} px ({{ "{:,}".format(d.count) }} images){% if not loop.last %}, {% endif %}{% endfor %}</li>
+        <li><b>Modes détectés :</b> {% for m, cnt in eda.color_modes.items() %}{{ m }} ({{ "{:,}".format(cnt) }}){% if not loop.last %}, {% endif %}{% endfor %}</li>
+        <li><b>Images illisibles / corrompues :</b> {{ eda.n_corrupted }}</li>
+        <li><b>Doublons exacts (MD5) :</b> {{ eda.n_duplicates }}</li>
+        <li><b>Sujets / coupes multiples :</b> {{ eda.patient_note }}</li>
+      </ul>
+    </div>
+
+    <!-- Galerie aléatoire 5-10 images par classe -->
+    <div class="ie-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem;margin-bottom:1rem">
+        <div>
+          <h2 style="margin:0;font-size:1.1rem">3. Échantillons visuels aléatoires par classe</h2>
+          <small style="color:var(--text-muted)">Inspection visuelle de chaque catégorie avant redimensionnement 64×64</small>
+        </div>
+        <button type="button" class="btn btn-outline" id="ie-resample">🔄 Tirer d'autres exemples aléatoires</button>
+      </div>
+      <div id="ie-gallery"></div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/plotly.min.js') }}"></script>
+  <script>
+  (function () {
+    const ds = document.body.dataset.dataset;
+    const EDA = {{ eda | tojson }};
+    let samples = {{ samples | tojson }};
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    const dark = document.documentElement.classList.contains('charts-dark');
+    Plotly.newPlot('ie-class-chart', [{
+      type: 'bar',
+      x: EDA.classes.map(c => c.label),
+      y: EDA.classes.map(c => c.count),
+      text: EDA.classes.map(c => c.percent + '%'),
+      textposition: 'auto',
+      marker: { color: ['#2563eb', '#f59e0b', '#14b8a6', '#ef4444', '#8b5cf6'] }
+    }], {
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: dark ? '#e2e8f0' : '#334155', size: 12 },
+      margin: { t: 20, r: 15, b: 45, l: 50 },
+      yaxis: { title: "Nombre d'images" }
+    }, { displayModeBar: false, responsive: true });
+
+    function renderGallery(map) {
+      const box = document.getElementById('ie-gallery');
+      box.innerHTML = Object.keys(map).map(cls => {
+        const items = map[cls];
+        return `<div class="ie-gal-cls">
+          <h4><span>${esc(cls)}</span><span class="ie-pill">${items.length} exemples</span></h4>
+          <div class="ie-gal-row">
+            ${items.map(it => `<div class="ie-thumb" title="${esc(it.relpath)} (${it.width}×${it.height}, ${it.mode})">
+              <img src="/api/image-file/${encodeURIComponent(ds)}/${it.idx}" alt="${esc(it.filename)}" loading="lazy">
+              <small>${esc(it.filename)}</small>
+            </div>`).join('')}
+          </div>
+        </div>`;
+      }).join('');
+    }
+    renderGallery(samples);
+
+    document.getElementById('ie-resample').addEventListener('click', async () => {
+      const r = await fetch(`/api/image-samples/${encodeURIComponent(ds)}?per_class=6`);
+      const j = await r.json();
+      if (j.status === 'ok') renderGallery(j.samples);
+    });
+  })();
+  </script>
+  {% include 'components/fx.html' %}
+</body>
+</html>

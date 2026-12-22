@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ current_phase.title }} — {{ active_dataset }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>try{var a=localStorage.getItem('mls.accent');if(a)document.documentElement.dataset.accent=a;if(localStorage.getItem('mls.chartsmode')==='dark')document.documentElement.classList.add('charts-dark')}catch(e){}</script>
+  <style>
+    .sp-step{margin-top:0}
+    .sp-pager{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap;margin-top:1.6rem;padding-top:1.1rem;border-top:1px solid var(--border-subtle)}
+    .sp-desc{margin:.2rem 0 1rem;color:var(--text-secondary);font-size:.86rem;max-width:80ch}
+    .sp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin:1rem 0}
+    .sp-grid label.sp-f{display:flex;flex-direction:column;gap:.35rem;font-size:.82rem;color:var(--text-secondary)}
+    .sp-grid select{padding:.5rem .6rem;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-input);color:var(--text-main)}
+    .sp-xhead{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin:.4rem 0 .6rem}
+    .sp-xhead b{font-size:.9rem}
+    .sp-mini{padding:.25rem .65rem;font:inherit;font-size:.76rem;font-weight:600;color:var(--text-muted);background:transparent;border:1px solid var(--border-subtle);border-radius:999px;cursor:pointer;margin-left:.3rem}
+    .sp-mini:hover{color:var(--text-main);border-color:rgb(var(--ac-2) / .5)}
+    .sp-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.5rem;max-height:300px;overflow:auto;padding:.2rem}
+    .sp-col{display:flex;align-items:center;gap:.55rem;padding:.5rem .7rem;font-size:.82rem;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:10px;cursor:pointer;min-width:0}
+    .sp-col span.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sp-col.off{opacity:.5}.sp-col.is-y{display:none}
+    .sp-tag{flex:none;font-size:.64rem;font-weight:700;padding:.08rem .4rem;border-radius:999px;color:var(--text-muted);background:rgb(148 163 184 / .16)}
+    .sp-tag.num{color:#0369a1;background:rgb(14 165 233 / .14)}.sp-tag.cat{color:#0f766e;background:rgb(20 184 166 / .14)}
+    .sp-xy{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem;font-size:.82rem}
+    .sp-pill{padding:.25rem .7rem;border-radius:999px;background:rgb(var(--ac-2) / .12);border:1px solid rgb(var(--ac-2) / .3)}
+    .sp-strats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.8rem}
+    .sp-strat{position:relative;display:flex;flex-direction:column;gap:.3rem;padding:.9rem 1rem;background:var(--bg-input);border:1.5px solid var(--border-subtle);border-radius:14px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+    .sp-strat input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+    .sp-strat b{font-size:.95rem}.sp-strat small{color:var(--text-muted);font-size:.78rem;line-height:1.35}
+    .sp-strat.on{border-color:rgb(var(--ac-1));box-shadow:0 0 0 3px rgb(var(--ac-1) / .15)}
+    .sp-rec{align-self:flex-start;font-size:.64rem;font-weight:700;padding:.08rem .45rem;border-radius:999px;color:#047857;background:rgb(16 185 129 / .14)}
+    .sp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.75rem;margin:1rem 0}
+    .sp-stat{background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:10px;padding:.6rem .8rem}
+    .sp-stat small{color:var(--text-muted);font-size:.72rem}
+    .sp-stat b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+    .sp-cls{display:grid;grid-template-columns:minmax(100px,200px) 1fr 90px;gap:.6rem;align-items:center;font-size:.8rem;padding:.2rem 0}
+    .sp-note{color:var(--text-muted);font-size:.82rem;margin-top:.8rem}
+    .sp-actions{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin-top:1.2rem}
+  </style>
+</head>
+<body class="case-detail-page eda-page pp-page" data-dataset="{{ active_dataset }}" style="margin: 0; padding: 0;">
+<div style="max-width: 1400px; margin: 1.5rem auto 0; padding: 0 1.5rem;">
+  <div class="topbar" style="margin-bottom: 1.25rem;">
+    <a href="{{ url_for('view_dataset', dataset_name=active_dataset) }}" class="btn btn-outline">← Pipeline ML</a>
+    <div class="dataset-pill"><img class="pill-cover" src="{{ url_for('dataset_cover', name=active_dataset) }}" alt=""><span>Dataset : <strong>{{ active_dataset }}</strong></span></div>
+  </div>
+</div>
+
+<div class="eda-page-wrapper">
+  {% if error %}
+    <section class="section-card empty-phase">
+      <div class="empty-phase-icon">⚠️</div>
+      <h1 style="margin-top:.8rem;">Données illisibles</h1>
+      <p style="max-width:62ch; margin-left:auto; margin-right:auto;">{{ error }}</p>
+      <a href="{{ url_for('upload_page') }}" class="btn btn-primary">Réimporter le fichier</a>
+    </section>
+  {% else %}
+    <div class="eda-layout">
+
+      <!-- ============ SIDEBAR ============ -->
+      <aside class="eda-sidebar">
+        <div class="eda-sidebar-section-title"><span>Input Matrix</span><span class="eda-sidebar-step-badge">4</span></div>
+        <nav class="eda-nav-list" id="mxNav">
+          <a href="#mx-xy" class="eda-nav-item active" data-panel="xy">
+            <span class="eda-nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="16" rx="1.5"/><path d="M18 8h3M18 12h3M18 16h3"/></svg></span>
+            <div class="eda-nav-text"><span class="eda-nav-title">Matrice X &amp; étiquettes y</span><small class="pp-nav-sub" id="sd-xy"></small></div>
+            <span class="eda-nav-arrow" aria-hidden="true">&rsaquo;</span>
+          </a>
+          <a href="#mx-scaling" class="eda-nav-item" data-panel="scaling">
+            <span class="eda-nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span>
+            <div class="eda-nav-text"><span class="eda-nav-title">StandardScaler vs [0, 1]</span><small class="pp-nav-sub" id="sd-scaling"></small></div>
+            <span class="eda-nav-arrow" aria-hidden="true">&rsaquo;</span>
+          </a>
+          <a href="#mx-pca" class="eda-nav-item" data-panel="pca">
+            <span class="eda-nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg></span>
+            <div class="eda-nav-text"><span class="eda-nav-title">Pré-réduction PCA</span><small class="pp-nav-sub" id="sd-pca"></small></div>
+            <span class="eda-nav-arrow" aria-hidden="true">&rsaquo;</span>
+          </a>
+          <a href="#mx-preview" class="eda-nav-item" data-panel="preview">
+            <span class="eda-nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>
+            <div class="eda-nav-text"><span class="eda-nav-title">Aperçu &amp; valider</span><small class="pp-nav-sub" id="sd-preview"></small></div>
+            <span class="eda-nav-arrow" aria-hidden="true">&rsaquo;</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- ============ CONTENU ============ -->
+      <main class="eda-main-content">
+        <div class="eda-content-header" style="margin-bottom: 1.5rem; padding-bottom: 0.75rem;">
+          <div>
+            <h1 class="eda-content-title" id="mxTitle" style="font-size: 1.85rem;">Matrice X &amp; étiquettes y</h1>
+            <p style="color:var(--text-secondary);margin:.3rem 0 0;font-size:.86rem">Prépare la matrice d'entrée non supervisée \(X \in \mathbb{R}^{n \times d}\) et la variable de coloration \(y\) pour Kernel PCA, t-SNE, Isomap et UMAP.</p>
+          </div>
+        </div>
+
+        <!-- 1 · Matrice X & étiquettes y -->
+        <section class="pp-panel-view" id="mx-xy" data-panel="xy">
+          <div class="section-card">
+            <div class="sp-step">
+              {% if sp.is_image %}
+                <p class="sp-desc">Dataset d'images détecté : les vecteurs aplatis \(X\) proviennent de la Phase 2 (redimensionnement et normalisation des pixels), et \(y\) contient les étiquettes de classes pour colorer et évaluer les variétés.</p>
+                <div class="sp-xy">
+                  <span class="sp-pill"><b>y (classes)</b> : {{ sp.config.target or 'label' }}</span>
+                  <span class="sp-pill"><b>Images (n)</b> : {{ "{:,}".format(sp.preview.n_rows) }}</span>
+                  <span class="sp-pill"><b>Pixels bruts</b> : {{ "{:,}".format(sp.preview.n_raw_features) }}</span>
+                  <span class="sp-pill"><b>Pixels fond var ~0</b> : {{ "{:,}".format(sp.preview.zero_var_cols) }}</span>
+                </div>
+                <select id="s-target" hidden><option value="{{ sp.config.target or 'label' }}" selected>{{ sp.config.target or 'label' }}</option></select>
+                <p class="sp-note">Pour modifier la résolution (32×32, 64×64, 128×128) ou le canal couleur, passez par <a href="{{ url_for('view_phase_detail', dataset_name=active_dataset, phase_name='preprocessing') }}">Phase 2 · Prétraitement Images</a>.</p>
+              {% else %}
+                <div class="sp-grid">
+                  <label class="sp-f">y — Étiquette de coloration / Silhouette (exclue de X)
+                    <select id="s-target">
+                      <option value="">Aucune (100 % non supervisé)</option>
+                      {% for c in sp.columns %}<option value="{{ c }}" {{ 'selected' if c == sp.config.target }}>{{ c }}{{ ' (détectée)' if c == sp.detected_target }}</option>{% endfor %}
+                    </select>
+                  </label>
+                </div>
+                <div class="sp-xhead">
+                  <b>X — Variables d'entrée du Manifold Learning <span id="s-xcount" class="sp-tag"></span></b>
+                  <span><button type="button" class="sp-mini" id="s-all">Tout sélectionner</button><button type="button" class="sp-mini" id="s-none">Aucune</button></span>
+                </div>
+                <div class="sp-cols" id="s-cols"></div>
+                <div class="sp-xy" id="s-xy"></div>
+                <p class="sp-note">Les variables sélectionnées formeront la matrice \(X\). Si une cible \(y\) est choisie, elle reste hors de \(X\) et sert à colorer les projections 2D/3D.</p>
+              {% endif %}
+            </div>
+            <div class="sp-pager">
+              <span></span>
+              <button type="button" class="btn btn-primary" data-go="scaling">Suivant : Scaling ➔</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2 · Scaling -->
+        <section class="pp-panel-view" id="mx-scaling" data-panel="scaling" hidden>
+          <div class="section-card">
+            <div class="sp-step">
+              <p class="sp-desc">Le calcul des distances et des noyaux (RBF, k-NN géodésique, Student-t) dépend de l'échelle des variables. Comparez la standardisation (<code>StandardScaler</code>) avec les données normalisées sans standardisation (recommandé en seconde expérience pour les IRM à fond noir).</p>
+              <div class="sp-strats" id="mx-scalings">
+                <label class="sp-strat">
+                  <input type="radio" name="mx-scale" value="standard">
+                  <b>StandardScaler (moyenne 0, écart-type 1)</b>
+                  <span class="sp-rec">Standard</span>
+                  <small>Donne le même poids à chaque dimension (<code>(x - μ) / σ</code>). Attention aux pixels de fond de très faible variance sur IRM.</small>
+                </label>
+                {% if not sp.is_image %}
+                <label class="sp-strat">
+                  <input type="radio" name="mx-scale" value="minmax">
+                  <b>MinMaxScaler [0, 1]</b>
+                  <small>Ramène chaque colonne dans l'intervalle [0, 1] en préservant les zéros et les bornes d'origine.</small>
+                </label>
+                {% endif %}
+                <label class="sp-strat">
+                  <input type="radio" name="mx-scale" value="none">
+                  <b>{{ 'Pixels normalisés [0, 1] (sans StandardScaler)' if sp.is_image else 'Aucune mise à l\'échelle (valeurs brutes)' }}</b>
+                  <small>{{ 'Conserve les intensités [0, 1] sans amplifier le bruit des pixels de fond à variance quasi nulle.' if sp.is_image else 'Laisse les valeurs telles qu\'issues du prétraitement.' }}</small>
+                </label>
+              </div>
+            </div>
+            <div class="sp-pager">
+              <button type="button" class="btn btn-outline" data-go="xy">← Précédent</button>
+              <button type="button" class="btn btn-primary" data-go="pca">Suivant : Pré-réduction PCA ➔</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3 · Pré-réduction PCA -->
+        <section class="pp-panel-view" id="mx-pca" data-panel="pca" hidden>
+          <div class="section-card">
+            <div class="sp-step">
+              <p class="sp-desc">Pour les espaces de très grande dimension (ex. 4 096 pixels d'une image 64×64), une PCA préalable à 50 dimensions réduit le bruit et accélère t-SNE, Isomap et UMAP. Elle est appliquée <b>uniformément aux 4 algorithmes</b> comme expérience distincte.</p>
+              <div class="sp-strats" id="mx-pcas">
+                <label class="sp-strat">
+                  <input type="radio" name="mx-pca" value="0">
+                  <b>Aucune pré-PCA (espace complet)</b>
+                  <span class="sp-rec">Expérience 1</span>
+                  <small>Les 4 algorithmes reçoivent directement toutes les features d'entrée (ex. 4 096 pixels).</small>
+                </label>
+                <label class="sp-strat">
+                  <input type="radio" name="mx-pca" value="50">
+                  <b>PCA 50 composantes (uniforme)</b>
+                  <span class="sp-rec">Expérience 2</span>
+                  <small>Projette d'abord X sur 50 composantes principales avant k-PCA, t-SNE, Isomap et UMAP.</small>
+                </label>
+                <label class="sp-strat">
+                  <input type="radio" name="mx-pca" value="100">
+                  <b>PCA 100 composantes (uniforme)</b>
+                  <small>Compromis intermédiaire conservant davantage de variance tout en réduisant le coût de calcul.</small>
+                </label>
+              </div>
+            </div>
+            <div class="sp-pager">
+              <button type="button" class="btn btn-outline" data-go="scaling">← Précédent</button>
+              <button type="button" class="btn btn-primary" data-go="preview">Suivant : Aperçu &amp; valider ➔</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4 · Aperçu & enregistrer -->
+        <section class="pp-panel-view" id="mx-preview" data-panel="preview" hidden>
+          <div class="section-card">
+            <div class="sp-step">
+              <div id="mx-pv"></div>
+              <div class="sp-actions">
+                <button type="button" class="btn btn-primary" id="mx-save">Enregistrer la matrice</button>
+                <a class="btn btn-outline" id="mx-next" href="{{ url_for('view_model_task', dataset_name=active_dataset, task='manifold') }}">Manifold Learning ➔</a>
+                <span id="mx-msg" style="color:var(--text-muted);font-size:.85rem"></span>
+              </div>
+            </div>
+            <div class="sp-pager">
+              <button type="button" class="btn btn-outline" data-go="pca">← Précédent</button>
+              <span></span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  {% endif %}
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% if not error %}
+<script>
+(function () {
+  const ds = document.body.dataset.dataset;
+  const SP = {{ sp | tojson }};
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TITLES = { xy: 'Matrice X & étiquettes y', scaling: 'StandardScaler vs [0, 1]', pca: 'Pré-réduction PCA (uniforme)', preview: 'Aperçu & valider la matrice' };
+  const SCALE_LBL = { standard: 'StandardScaler', minmax: 'MinMax [0, 1]', none: SP.is_image ? 'Normalisé [0, 1]' : 'Brut' };
+  let excluded = new Set(SP.config.excluded || []);
+
+  if (!SP.is_image) {
+    $('#s-cols').innerHTML = SP.column_info.map(c => `
+      <label class="sp-col"><input type="checkbox" value="${esc(c.name)}">
+        <span class="nm" title="${esc(c.name)}">${esc(c.name)}</span>
+        <span class="sp-tag ${c.numeric ? 'num' : 'cat'}">${c.numeric ? 'num' : 'cat'}</span></label>`).join('');
+  }
+
+  function showPanel(p) {
+    if (!TITLES[p]) p = 'xy';
+    $$('#mxNav .eda-nav-item').forEach(a => a.classList.toggle('active', a.dataset.panel === p));
+    $$('.pp-panel-view').forEach(s => { s.hidden = s.dataset.panel !== p; });
+    $('#mxTitle').textContent = TITLES[p];
+  }
+  $$('#mxNav .eda-nav-item').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); history.replaceState(null, '', '#mx-' + a.dataset.panel); showPanel(a.dataset.panel);
+  }));
+  $$('[data-go]').forEach(b => b.addEventListener('click', () => {
+    history.replaceState(null, '', '#mx-' + b.dataset.go); showPanel(b.dataset.go);
+  }));
+  showPanel(location.hash.replace(/^#mx-/, ''));
+
+  const targetEl = $('#s-target');
+  function chosenScaling() { return ($('#mx-scalings input:checked') || {}).value || 'standard'; }
+  function chosenPca() { return parseInt((($('#mx-pcas input:checked') || {}).value || '0'), 10); }
+
+  // Init radios from saved config
+  const sInit = SP.config.scaling || 'standard';
+  const sRad = $(`#mx-scalings input[value="${sInit}"]`) || $('#mx-scalings input');
+  if (sRad) { sRad.checked = true; sRad.closest('.sp-strat').classList.add('on'); }
+  const pInit = String(SP.config.pca_components || 0);
+  const pRad = $(`#mx-pcas input[value="${pInit}"]`) || $('#mx-pcas input');
+  if (pRad) { pRad.checked = true; pRad.closest('.sp-strat').classList.add('on'); }
+
+  function syncCols() {
+    if (SP.is_image) return;
+    const y = targetEl.value;
+    let nx = 0;
+    $$('#s-cols .sp-col').forEach(l => {
+      const cb = l.querySelector('input'), isY = cb.value === y;
+      l.classList.toggle('is-y', isY);
+      cb.checked = !isY && !excluded.has(cb.value);
+      l.classList.toggle('off', !cb.checked);
+      if (cb.checked) nx++;
+    });
+    $('#s-xcount').textContent = `${nx} / ${SP.columns.length - (y ? 1 : 0)}`;
+    $('#s-xy').innerHTML = `<span class="sp-pill"><b>y</b> : ${y ? esc(y) : 'aucune'}</span>
+      <span class="sp-pill"><b>X</b> : ${nx} variable${nx > 1 ? 's' : ''}</span>`;
+  }
+
+  function updateSidebar() {
+    const y = targetEl.value || 'aucune';
+    $('#sd-xy').textContent = SP.is_image ? `${SP.preview.n_rows} imgs · y=${y}` : `y=${y}`;
+    $('#sd-scaling').textContent = SCALE_LBL[chosenScaling()] || chosenScaling();
+    const p = chosenPca();
+    $('#sd-pca').textContent = p > 0 ? `PCA ${p}D` : 'Espace complet';
+  }
+
+  function renderPreview(p) {
+    $('#sd-preview').textContent = `(${p.n_rows.toLocaleString('fr-FR')}, ${p.n_features.toLocaleString('fr-FR')})`;
+    const cls = (p.classes && p.classes.length) ? `
+      <div style="margin-top:.9rem">
+        <b style="font-size:.84rem;display:block;margin-bottom:.35rem">Répartition de l'étiquette de coloration (y)</b>
+        ${p.classes.map(c => `<div class="sp-cls"><span>${esc(c.label)}</span><div style="height:10px;border-radius:6px;background:var(--border-subtle);overflow:hidden"><div style="height:100%;width:${Math.round(c.count / Math.max(1, p.n_rows) * 100)}%;background:linear-gradient(90deg,rgb(var(--ac-1)),rgb(var(--ac-3)))"></div></div><span style="text-align:right">${c.count.toLocaleString('fr-FR')}</span></div>`).join('')}
+      </div>` : '';
+    $('#mx-pv').innerHTML = `
+      <h2 style="margin:0 0 .4rem;font-size:1.1rem">Matrice préparée : <code>X.shape = (${p.n_rows.toLocaleString('fr-FR')}, ${p.n_features.toLocaleString('fr-FR')})</code></h2>
+      <div class="sp-stats">
+        <div class="sp-stat"><small>Observations (n)</small><b>${p.n_rows.toLocaleString('fr-FR')}</b></div>
+        <div class="sp-stat"><small>Dimensions X (d)</small><b>${p.n_features.toLocaleString('fr-FR')}</b></div>
+        <div class="sp-stat"><small>Mise à l'échelle</small><b>${esc(SCALE_LBL[p.scaling] || p.scaling)}</b></div>
+        <div class="sp-stat"><small>Pré-PCA</small><b>${p.pca_components > 0 ? 'PCA ' + p.pca_components + 'D' : 'Aucune'}</b></div>
+        <div class="sp-stat"><small>Colonnes variance ~0</small><b>${p.zero_var_cols.toLocaleString('fr-FR')}</b></div>
+      </div>${cls}`;
+  }
+
+  function readCfg() {
+    const y = targetEl.value || null;
+    const features = SP.is_image ? null : $$('#s-cols input:checked').map(i => i.value);
+    return { target: y, features, scaling: chosenScaling(), pca_components: chosenPca() };
+  }
+
+  let timer;
+  function refreshPreview() {
+    clearTimeout(timer);
+    updateSidebar();
+    timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/split/${encodeURIComponent(ds)}/preview`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(readCfg())
+        });
+        const j = await res.json();
+        if (j.status === 'ok') renderPreview(j.preview);
+      } catch (e) {}
+    }, 150);
+  }
+
+  if (!SP.is_image) {
+    targetEl.addEventListener('change', () => { excluded.delete(targetEl.value); syncCols(); refreshPreview(); });
+    $('#s-cols').addEventListener('change', e => {
+      if (e.target.type !== 'checkbox') return;
+      e.target.checked ? excluded.delete(e.target.value) : excluded.add(e.target.value);
+      syncCols(); refreshPreview();
+    });
+    $('#s-all').addEventListener('click', () => { excluded.clear(); syncCols(); refreshPreview(); });
+    $('#s-none').addEventListener('click', () => { SP.columns.forEach(c => { if (c !== targetEl.value) excluded.add(c); }); syncCols(); refreshPreview(); });
+  }
+
+  $$('#mx-scalings input').forEach(r => r.addEventListener('change', () => {
+    $$('#mx-scalings .sp-strat').forEach(c => c.classList.toggle('on', c.querySelector('input').checked));
+    refreshPreview();
+  }));
+  $$('#mx-pcas input').forEach(r => r.addEventListener('change', () => {
+    $$('#mx-pcas .sp-strat').forEach(c => c.classList.toggle('on', c.querySelector('input').checked));
+    refreshPreview();
+  }));
+
+  $('#mx-save').addEventListener('click', async () => {
+    const btn = $('#mx-save'), msg = $('#mx-msg');
+    btn.disabled = true; msg.textContent = 'Enregistrement…';
+    try {
+      const res = await fetch(`/api/split/${encodeURIComponent(ds)}/save`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(readCfg())
+      });
+      const j = await res.json();
+      if (!res.ok || j.status !== 'ok') throw new Error(j.message || 'Erreur');
+      renderPreview(j.preview);
+      msg.textContent = '✓ Matrice enregistrée ! Prêt pour le Manifold Learning.';
+    } catch (e) { msg.textContent = e.message; }
+    btn.disabled = false;
+  });
+
+  syncCols();
+  updateSidebar();
+  renderPreview(SP.preview);
+})();
+</script>
+{% endif %}
+{% include 'components/fx.html' %}
+</body>
+</html>

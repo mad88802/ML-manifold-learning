@@ -1,0 +1,55 @@
+{
+  "dataset": "Alzheimer_s_Dataset",
+  "image_root": "C:\\Users\\DZ Laptops\\Desktop\\manifold\\Alzheimer's Dataset",
+  "n_total_files": 6400,
+  "n_images": 6400,
+  "n_corrupted": 0,
+  "corrupted_samples": [],
+  "n_duplicates": 0,
+  "n_classes": 4,
+  "classes": [
+    {
+      "label": "NonDemented",
+      "count": 3200,
+      "percent": 50.0
+    },
+    {
+      "label": "VeryMildDemented",
+      "count": 2240,
+      "percent": 35.0
+    },
+    {
+      "label": "MildDemented",
+      "count": 896,
+      "percent": 14.0
+    },
+    {
+      "label": "ModerateDemented",
+      "count": 64,
+      "percent": 1.0
+    }
+  ],
+  "imbalance_ratio": 50.0,
+  "splits": {
+    "test": 1279,
+    "train": 5121
+  },
+  "dimensions": [
+    {
+      "width": 176,
+      "height": 208,
+      "count": 6400
+    }
+  ],
+  "formats": {
+    ".jpg": 6400
+  },
+  "color_modes": {
+    "L (Niveaux de gris)": 6400
+  },
+  "raw_modes": {
+    "L": 6400
+  },
+  "patient_note": "7 préfixes partagés entre plusieurs images (ex. '27') : plusieurs coupes peuvent provenir d'un même sujet.",
+  "created_at": "2026-12-13T21:02:04"
+}

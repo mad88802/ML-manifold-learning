@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manifold Learning — {{ active_dataset }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>try{var a=localStorage.getItem('mls.accent');if(a)document.documentElement.dataset.accent=a;if(localStorage.getItem('mls.chartsmode')==='dark')document.documentElement.classList.add('charts-dark')}catch(e){}</script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧭</text></svg>">
+  <style>
+    .ms-panel{display:none}.ms-panel.active{display:block}
+    .ms-models{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:.9rem}
+    .ms-model{display:flex;flex-direction:column;gap:.55rem;padding:1rem 1.15rem;background:var(--bg-input);border:1.5px solid var(--border-subtle);border-radius:14px;transition:border-color .2s,box-shadow .2s}
+    .ms-model.on{border-color:rgb(var(--ac-1));box-shadow:0 0 0 3px rgb(var(--ac-1) / .15)}
+    .ms-model.na{opacity:.55}
+    .ms-mh{display:flex;align-items:center;gap:.6rem}
+    .ms-mh b{font-size:1.05rem}.ms-mh code{font-size:.7rem;color:var(--text-muted);margin-left:auto}
+    .ms-model small.d{color:var(--text-muted);font-size:.8rem;line-height:1.45}
+    .ms-pp{display:flex;flex-wrap:wrap;gap:.55rem .95rem;margin-top:.3rem}
+    .ms-pp label{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--text-secondary)}
+    .ms-pp input,.ms-pp select,.ms-ctrl select{padding:.35rem .55rem;border-radius:9px;border:1px solid var(--border-subtle);background:var(--bg-card);color:var(--text-main);font:inherit;font-size:.82rem}
+    .ms-pp input{width:5.6rem}
+    .ms-pp.study-dim label:not([data-keep="1"]){opacity:.42;pointer-events:none}
+    .ms-lib{font-size:.78rem;color:#b45309}
+    .ms-actions{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-top:1.1rem}
+    .ms-note{color:var(--text-muted);font-size:.82rem;margin-top:.75rem;line-height:1.5}
+    .ms-warn{margin:.8rem 0 0;padding:.55rem .8rem;font-size:.82rem;color:#b45309;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);border-radius:10px}
+    .ms-res{margin-top:1.6rem;padding-top:1.2rem;border-top:1px solid var(--border-subtle)}
+    .ms-h3{margin:1.3rem 0 .5rem;font-size:1.02rem}
+    .ms-table{width:100%;border-collapse:collapse;font-size:.83rem;margin:.6rem 0}
+    .ms-table th,.ms-table td{padding:.55rem .7rem;text-align:right;border-bottom:1px solid var(--border-subtle);font-variant-numeric:tabular-nums}
+    .ms-table th:first-child,.ms-table td:first-child{text-align:left}
+    .ms-table th{font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted);font-weight:700}
+    .ms-table tr.best td{background:rgb(16 185 129 / .08)}
+    .ms-table td.sx-best{font-weight:700;color:#047857;background:rgb(16 185 129 / .12)}
+    .ms-badge{display:inline-block;margin-left:.45rem;font-size:.64rem;font-weight:700;padding:.08rem .45rem;border-radius:999px;color:#047857;background:rgb(16 185 129 / .16)}
+    .ms-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:1rem;margin-top:.8rem}
+    .ms-chart{min-height:400px;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:12px;padding:.45rem}
+    .ms-ctrl{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;background:var(--bg-card);border:1.5px solid var(--border-subtle);border-radius:14px;padding:.85rem 1.15rem;margin-bottom:1.1rem}
+    .ms-ctrl label{display:flex;align-items:center;gap:.45rem;font-size:.82rem;font-weight:600;color:var(--text-main)}
+    .kpi-grid{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem}
+    .kpi-card{flex:1;min-width:145px;background:var(--bg-card);border:1.5px solid var(--border-subtle);border-radius:14px;padding:.75rem 1rem}
+    .kpi-lbl{font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+    .kpi-val{font-size:1.4rem;font-weight:800;color:var(--text-main);line-height:1.25;margin:.15rem 0}
+    .kpi-sub{font-size:.73rem;color:var(--text-secondary)}
+    .cmp-grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:1rem;margin-top:.8rem}
+    .cmp-dot{display:inline-block;width:.65rem;height:.65rem;border-radius:50%;margin-right:.4rem}
+    .color-bar{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem;padding:.6rem .9rem;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:12px;font-size:.84rem}
+    .color-bar select{padding:.3rem .6rem;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-card);color:var(--text-main);font:inherit;font-size:.82rem}
+  </style>
+</head>
+<body class="case-detail-page eda-page" data-dataset="{{ active_dataset }}" style="margin:0;padding:0;">
+
+  <div style="max-width:1400px;margin:1.5rem auto 0;padding:0 1.5rem;">
+    <div class="topbar" style="margin-bottom:1.25rem;">
+      <a href="{{ url_for('view_phase_detail', dataset_name=active_dataset, phase_name='model') }}" class="btn btn-outline">← Manifold Learning</a>
+      <div class="dataset-pill"><img class="pill-cover" src="{{ url_for('dataset_cover', name=active_dataset) }}" alt=""><span>Dataset : <strong>{{ active_dataset }}</strong></span></div>
+    </div>
+  </div>
+
+  <div class="eda-page-wrapper">
+  {% if error %}
+    <section class="section-card empty-phase">
+      <div class="empty-phase-icon">⚠️</div>
+      <h1 style="margin-top:.8rem;">Manifold Learning impossible</h1>
+      <p style="max-width:62ch;margin-left:auto;margin-right:auto;">{{ error }}</p>
+      <a href="{{ url_for('view_phase_detail', dataset_name=active_dataset, phase_name='preprocessing') }}" class="btn btn-primary">← Prétraitement</a>
+    </section>
+  {% else %}
+    <div class="eda-layout">
+
+      <!-- ============ SIDEBAR : 4 algorithmes + Comparaison ============ -->
+      <aside class="eda-sidebar">
+        <div class="eda-sidebar-section-title"><span>Manifold Learning</span><span class="eda-sidebar-step-badge">4</span></div>
+        <nav class="eda-nav-list" id="msNav">
+          {% for gid, g in mp.groups.items() %}
+          <a href="#{{ gid }}" class="eda-nav-item {% if loop.first %}active{% endif %}" data-panel="{{ gid }}">
+            <span class="eda-nav-icon">
+              {% if gid == 'kpca' %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+              {% elif gid == 'tsne' %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="12" cy="17" r="3"/><path d="M9.5 9.5 14 15M14.5 9.5 13 14"/></svg>
+              {% elif gid == 'isomap' %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>
+              {% else %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>{% endif %}
+            </span>
+            <div class="eda-nav-text"><span class="eda-nav-title">{{ g.title }}</span><small class="pp-nav-sub">{{ g.sub }}</small></div>
+            <span class="eda-nav-arrow" aria-hidden="true">&rsaquo;</span>
+          </a>
+          {% endfor %}
+          <a href="#compare" class="eda-nav-item" data-panel="compare">
+            <span class="eda-nav-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></svg></span>
+            <div class="eda-nav-text"><span class="eda-nav-title">Comparaison</span><small class="pp-nav-sub">k-PCA · t-SNE · Isomap · UMAP</small></div>
+            <span class="eda-nav-arrow" aria-hidden="true">&rsaquo;</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- ============ CONTENU ============ -->
+      <main class="eda-main-content">
+        <div class="eda-content-header" style="margin-bottom:1.4rem;padding-bottom:.75rem;">
+          <div><h1 class="eda-content-title" id="msTitle" style="font-size:1.8rem;"></h1></div>
+        </div>
+
+        {% for gid, g in mp.groups.items() %}
+        <section class="ms-panel {% if loop.first %}active{% endif %}" id="panel-{{ gid }}" data-g="{{ gid }}"></section>
+        {% endfor %}
+        <section class="ms-panel" id="panel-compare" data-g="compare"></section>
+      </main>
+    </div>
+  {% endif %}
+  </div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% if not error %}
+<script src="{{ url_for('static', filename='js/plotly.min.js') }}"></script>
+<script>
+(function () {
+  const ds = document.body.dataset.dataset;
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const MP = {{ mp | tojson }};
+  const rendered = {};
+
+  const ALG_COL = { kpca: '#14b8a6', tsne: '#2563eb', isomap: '#f59e0b', umap: '#a855f7' };
+  const CAT_PALETTE = ['#2563eb', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#6366f1'];
+  const f3 = v => v == null ? '—' : Number(v).toFixed(3);
+  const f4 = v => v == null ? '—' : Number(v).toFixed(4);
+
+  const PLOT = () => {
+    const dark = document.documentElement.classList.contains('charts-dark');
+    return {
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: dark ? '#e2e8f0' : '#334155', size: 12 },
+      margin: { t: 42, r: 20, b: 48, l: 52 }
+    };
+  };
+  const PCFG = { displayModeBar: true, responsive: true, displaylogo: false };
+
+  const ICO_RES = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>';
+  const ICO_VIZ = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>';
+  const ICO_CMP = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></svg>';
+
+  const accItem = (sub, ico, title, hint, body, open = true) => `
+    <div class="acc-item ${open ? 'open' : ''}" data-sub="${sub}">
+      <button type="button" class="acc-head" aria-expanded="${open ? 'true' : 'false'}">
+        <span class="acc-ico">${ico}</span>
+        <span class="acc-text"><span class="acc-title">${title}</span><span class="acc-hint">${hint}</span></span>
+        <span class="acc-chev" aria-hidden="true">›</span>
+      </button>
+      <div class="acc-body" ${open ? '' : 'hidden'}>${body}</div>
+    </div>`;
+
+  /* ---------- Parameter inputs ---------- */
+  function paramInput(m, p) {
+    const keep = p.k === 'n_components' ? ' data-keep="1"' : '';
+    if (p.type === 'choice') {
+      return `<label${keep}>${esc(p.label)} <select data-m="${m.id}" data-k="${p.k}">${p.choices.map(c => `<option value="${esc(c)}" ${String(c) === String(p.default) ? 'selected' : ''}>${p.k === 'n_components' ? c + 'D' : esc(c)}</option>`).join('')}</select></label>`;
+    }
+    const step = p.type === 'float' ? 'any' : '1';
+    return `<label${keep}>${esc(p.label)} <input type="number" step="${step}" min="${p.min}" max="${p.max}" data-m="${m.id}" data-k="${p.k}" ${p.default == null ? 'placeholder="auto"' : `value="${p.default}"`}></label>`;
+  }
+
+  function rowOptionsHtml() {
+    const extra = MP.is_image ? `<option value="3000">3 000 pts</option><option value="0">Toutes (${MP.n_total.toLocaleString('fr-FR')})</option>` : '';
+    return `<option value="500">500 pts</option><option value="1000">1 000 pts</option><option value="1500" selected>1 500 pts</option><option value="2500">2 500 pts</option>${extra}`;
+  }
+  function imgExpHtml(pfx) {
+    if (!MP.is_image) return '';
+    return `
+      <label title="Expérience 1 : comparer StandardScaler vs pixels [0,1] sans standardisation">Mise à l'échelle
+        <select id="${pfx}-std">
+          <option value="prep" selected>Selon Phase 2 (${MP.image_prep && MP.image_prep.standardize ? 'StandardScaler' : 'Normalisé [0,1]'})</option>
+          <option value="scaled">StandardScaler</option>
+          <option value="norm">Normalisé [0,1] (sans StandardScaler)</option>
+        </select>
+      </label>
+      <label title="Expérience 2 : pré-réduction PCA 50D appliquée uniformément aux 4 algorithmes">Entrée
+        <select id="${pfx}-pca">
+          <option value="prep" selected>Selon Phase 2 (${MP.image_prep && MP.image_prep.pca_components ? 'PCA ' + MP.image_prep.pca_components + 'D' : 'Pixels bruts'})</option>
+          <option value="0">Pixels bruts (${MP.image_prep ? MP.image_prep.resolution + '×' + MP.image_prep.resolution : '64×64'})</option>
+          <option value="50">PCA 50D (uniforme)</option>
+        </select>
+      </label>`;
+  }
+
+  function buildPanel(gid) {
+    const g = MP.groups[gid], box = $('#panel-' + gid);
+    if (!box) return;
+    const m = g.models[0];
+    box.innerHTML = `
+      <div class="ms-ctrl">
+        <label style="cursor:pointer" title="Teste plusieurs noyaux, distances, k voisins ou perplexités et sélectionne la meilleure variante selon Trustworthiness & Continuity">
+          <input type="checkbox" id="study-${gid}" checked> 🧪 Étude &amp; sélection auto des variantes
+        </label>
+        <label>Échantillon max
+          <select id="rows-${gid}">${rowOptionsHtml()}</select>
+        </label>
+        ${imgExpHtml('exp-' + gid)}
+        <a href="#compare" class="btn btn-outline" style="margin-left:auto;font-size:.78rem;border-radius:999px;color:rgb(var(--ac-1));border-color:rgb(var(--ac-1) / .3)">⚖️ Comparer les 4 algorithmes ➔</a>
+      </div>
+      <div class="ms-models" id="models-${gid}">
+        <div class="ms-model ${m.available ? 'on' : 'na'}" data-m="${m.id}">
+          <div class="ms-mh"><b>${esc(m.name)}</b><code>${esc(m.sk)}</code></div>
+          ${m.available ? `<small class="d">${esc(m.desc)}</small>
+            <small class="d" style="color:rgb(var(--ac-1));font-weight:600">🧪 ${esc(m.study.short)}</small>
+            <div class="ms-pp study-dim" id="pp-${gid}">${m.params.map(p => paramInput(m, p)).join('')}</div>`
+            : `<span class="ms-lib">Non disponible${m.error ? ' (' + esc(m.error) + ')' : ''}. Installez avec :<br><code style="user-select:all">${esc(m.pip || '')}</code></span>`}
+        </div>
+      </div>
+      <p class="ms-note">Projection non linéaire sur <b>${MP.n_features} variables standardisées</b>${MP.target ? ` (cible « <b>${esc(MP.target)}</b> » exclue de X et utilisée pour la coloration)` : ''}. Décochez l'étude auto pour fixer vos propres hyperparamètres.</p>
+      <div class="ms-actions">
+        <button class="btn btn-primary" id="run-${gid}">Lancer ${esc(m.name)}</button>
+        <span id="msg-${gid}" style="color:var(--text-muted);font-size:.85rem"></span>
+      </div>
+      <div class="ms-res" id="res-${gid}" style="display:none"></div>`;
+
+    const studyCb = $('#study-' + gid), ppBox = $('#pp-' + gid);
+    if (studyCb && ppBox) {
+      studyCb.addEventListener('change', () => ppBox.classList.toggle('study-dim', studyCb.checked));
+    }
+    const runBtn = $('#run-' + gid);
+    runBtn.disabled = !m.available;
+    runBtn.addEventListener('click', () => runModel(gid));
+  }
+
+  function readParams(gid) {
+    const out = {};
+    $$(`#models-${gid} [data-k]`).forEach(el => {
+      (out[el.dataset.m] = out[el.dataset.m] || {})[el.dataset.k] = el.value === '' ? null : el.value;
+    });
+    return out;
+  }
+
+  /* ---------- Plot embedding (2D or 3D) ---------- */
+  function buildEmbeddingTraces(coords, colorInfo, colorCol, indices, is3D, filenames) {
+    const type = colorInfo ? colorInfo.type : 'num';
+    const vals = colorInfo ? colorInfo.values : indices;
+    const hoverBase = (i) => `${filenames && filenames[i] ? esc(filenames[i]) + ' ' : ''}(#${indices[i]})<br>${esc(colorCol)}: ${vals[i]}`;
+
+    if (type === 'cat') {
+      const cats = Array.from(new Set(vals));
+      return cats.map((cat, ci) => {
+        const ix = [];
+        for (let i = 0; i < vals.length; i++) if (vals[i] === cat) ix.push(i);
+        const tr = {
+          type: is3D ? 'scatter3d' : 'scattergl',
+          mode: 'markers',
+          name: String(cat),
+          x: ix.map(i => coords.x[i]),
+          y: ix.map(i => coords.y[i]),
+          text: ix.map(hoverBase),
+          hoverinfo: 'text+name',
+          marker: {
+            size: is3D ? 3.5 : 5.5,
+            opacity: 0.78,
+            color: CAT_PALETTE[ci % CAT_PALETTE.length],
+          }
+        };
+        if (is3D && coords.z) tr.z = ix.map(i => coords.z[i]);
+        return tr;
+      });
+    }
+
+    const tr = {
+      type: is3D ? 'scatter3d' : 'scattergl',
+      mode: 'markers',
+      name: colorCol,
+      x: coords.x,
+      y: coords.y,
+      text: coords.x.map((_, i) => hoverBase(i)),
+      hoverinfo: 'text',
+      marker: {
+        size: is3D ? 3.5 : 5.5,
+        opacity: 0.8,
+        color: vals,
+        colorscale: 'Viridis',
+        showscale: true,
+        colorbar: { title: { text: colorCol, side: 'right' }, thickness: 12, len: 0.75 }
+      }
+    };
+    if (is3D && coords.z) tr.z = coords.z;
+    return [tr];
+  }
+
+  function plotEmbedding(divId, title, coords, colorVars, colorCol, indices, filenames) {
+    const is3D = Boolean(coords.z && coords.z.length);
+    const colorInfo = colorVars[colorCol] || Object.values(colorVars)[0];
+    const traces = buildEmbeddingTraces(coords, colorInfo, colorCol, indices, is3D, filenames);
+    const layout = Object.assign(PLOT(), {
+      title: { text: title, font: { size: 14 } },
+      legend: { orientation: 'h', y: -0.15 },
+    });
+    if (is3D) {
+      layout.scene = {
+        xaxis: { title: 'Dim 1' },
+        yaxis: { title: 'Dim 2' },
+        zaxis: { title: 'Dim 3' },
+      };
+      layout.margin = { t: 42, r: 10, b: 10, l: 10 };
+    } else {
+      layout.xaxis = { title: 'Composante 1', zeroline: false };
+      layout.yaxis = { title: 'Composante 2', zeroline: false };
+    }
+    Plotly.newPlot(divId, traces, layout, PCFG);
+  }
+
+  function plotShepard(divId, title, shepard, distCorr, color) {
+    if (!shepard || !shepard.orig || !shepard.orig.length) return;
+    Plotly.newPlot(divId, [{
+      type: 'scattergl',
+      mode: 'markers',
+      x: shepard.orig,
+      y: shepard.emb,
+      marker: { size: 4.5, opacity: 0.55, color: color || '#14b8a6' },
+      hovertemplate: 'Origine: %{x:.2f}<br>Projetée: %{y:.2f}<extra></extra>',
+      showlegend: false,
+    }], Object.assign(PLOT(), {
+      title: { text: `${title} (ρ = ${f3(distCorr)})`, font: { size: 14 } },
+      xaxis: { title: "Distance dans l'espace d'origine" },
+      yaxis: { title: "Distance dans l'espace projeté" },
+    }), PCFG);
+  }
+
+  /* ---------- Render single manifold algorithm result ---------- */
+  const fmtParams = p => Object.entries(p || {}).filter(([k, v]) => v !== null && v !== undefined)
+    .map(([k, v]) => `${esc(k)} = <b>${esc(String(v))}</b>`).join(' · ');
+
+  function renderManifold(gid, r) {
+    const box = $('#res-' + gid);
+    box.style.display = '';
+    const m = r.results[0], key = m.id, lr = r.learners && r.learners[key];
+    const col = ALG_COL[key] || '#14b8a6';
+    const emb = r.embedding;
+    const dimLabel = `${emb.n_components}D`;
+
+    const kpi = (label, val, sub) => `
+      <div class="kpi-card">
+        <div class="kpi-lbl">${label}</div>
+        <div class="kpi-val">${val}</div>
+        <div class="kpi-sub">${sub || ''}</div>
+      </div>`;
+
+    const kpis = `<div class="kpi-grid">
+      ${kpi('Score Composite', `<span style="color:${col}">${f3(m.quality)}</span>`, 'Trustworthiness · Continuity · Shepard')}
+      ${kpi('Trustworthiness', f3(m.trustworthiness), `k = ${m.k_eval} voisins (0 → 1)`)}
+      ${kpi('Continuity', f3(m.continuity), 'conservation des voisins d\'origine')}
+      ${kpi('Préservation k-NN', (m.knn_preservation != null ? (m.knn_preservation * 100).toFixed(1) + ' %' : '—'), `Corrélation Shepard ρ = ${f3(m.dist_corr)}`)}
+      ${m.silhouette != null ? kpi('Silhouette (cible)', f3(m.silhouette), `Hit k-NN : ${m.neighborhood_hit != null ? (m.neighborhood_hit * 100).toFixed(1) + ' %' : '—'}`) : ''}
+      ${kpi('Durée', m.seconds + ' s', `${r.n_samples.toLocaleString('fr-FR')} pts · ${dimLabel}`)}
+    </div>`;
+
+    const diagParts = [];
+    if (m.kl_divergence != null) diagParts.push(`Divergence KL = <b>${f4(m.kl_divergence)}</b>`);
+    if (m.reconstruction_error != null) diagParts.push(`Erreur de reconstruction = <b>${f4(m.reconstruction_error)}</b>`);
+    if (m.component_variance) diagParts.push(`Part de variance (noyau) = <b>${m.component_variance.map(v => (v * 100).toFixed(1) + ' %').join(' + ')}</b>`);
+
+    const colorOpts = Object.keys(emb.color_vars || {});
+    const colorSelect = colorOpts.length ? `
+      <div class="color-bar">
+        <b>🎨 Colorier la projection par :</b>
+        <select id="clr-${gid}">${colorOpts.map(c => `<option value="${esc(c)}" ${c === emb.default_color ? 'selected' : ''}>${esc(c)}${emb.color_vars[c].type === 'cat' ? ' (catégories)' : ''}</option>`).join('')}</select>
+        <span style="color:var(--text-muted);font-size:.78rem">Projection ${dimLabel} interactive (${r.n_samples.toLocaleString('fr-FR')} observations · ${r.n_features} variables)</span>
+      </div>` : '';
+
+    let studyHtml = '';
+    if (lr && lr.variants && lr.variants.length) {
+      const hasSil = lr.variants.some(v => v.silhouette != null);
+      const vrows = lr.variants.map(v => v.error
+        ? `<tr><td>${esc(v.label)}</td><td colspan="${hasSil ? 7 : 6}" style="color:#b45309">${esc(v.error)}</td></tr>`
+        : `<tr class="${v.id === lr.best_variant ? 'best' : ''}">
+            <td><b>${esc(v.label)}</b>${v.id === lr.best_variant ? '<span class="ms-badge">Retenue</span>' : ''}</td>
+            <td><b>${f3(v.quality)}</b></td>
+            <td>${f3(v.trustworthiness)}</td>
+            <td>${f3(v.continuity)}</td>
+            <td>${v.knn_preservation != null ? (v.knn_preservation * 100).toFixed(1) + ' %' : '—'}</td>
+            <td>${f3(v.dist_corr)}</td>
+            ${hasSil ? `<td>${f3(v.silhouette)}</td>` : ''}
+            <td>${v.seconds} s</td>
+          </tr>`).join('');
+      studyHtml = accItem('mf-study', ICO_CMP, 'Étude des variantes & balayage d\'hyperparamètre', esc(MANIFOLD_STUDY_HINT[key] || 'Comparaison automatique'),
+        `<div style="overflow-x:auto"><table class="ms-table">
+          <thead><tr><th>Variante</th><th>Qualité</th><th>Trustworthiness</th><th>Continuity</th><th>k-NN %</th><th>Shepard ρ</th>${hasSil ? '<th>Silhouette</th>' : ''}<th>Durée</th></tr></thead>
+          <tbody>${vrows}</tbody></table></div>
+         <div class="ms-charts"><div class="ms-chart" id="mf-var-${gid}"></div><div class="ms-chart" id="mf-sweep-${gid}"></div></div>`);
+    }
+
+    const resTable = `
+      <div style="overflow-x:auto"><table class="ms-table">
+        <thead><tr><th>Algorithme</th><th>Paramètres retenus</th><th>Qualité</th><th>Trustworthiness</th><th>Continuity</th><th>k-NN %</th><th>Shepard ρ</th><th>Durée</th></tr></thead>
+        <tbody><tr class="best">
+          <td><b>${esc(m.name)}</b>${m.variant ? ` <span style="color:var(--text-secondary)">· ${esc(m.variant)}</span>` : ''}</td>
+          <td style="text-align:left;font-size:.78rem">${fmtParams(m.params)}</td>
+          <td><b>${f3(m.quality)}</b></td><td>${f3(m.trustworthiness)}</td><td>${f3(m.continuity)}</td>
+          <td>${m.knn_preservation != null ? (m.knn_preservation * 100).toFixed(1) + ' %' : '—'}</td>
+          <td>${f3(m.dist_corr)}</td><td>${m.seconds} s</td>
+        </tr></tbody>
+      </table></div>
+      ${diagParts.length ? `<p class="ms-note">${diagParts.join(' · ')}</p>` : ''}`;
+
+    box.innerHTML = `<div class="acc-list" style="display:flex;flex-direction:column;max-width:none">
+      ${accItem('mf-res', ICO_RES, 'Métriques de fidélité & synthèse', 'Trustworthiness · Continuity · Préservation k-NN · Corrélation Shepard', kpis + resTable)}
+      ${accItem('mf-viz', ICO_VIZ, `Visualisation de la variété (${dimLabel}) & Diagramme de Shepard`, 'Projection interactive et conservation des distances',
+        `${colorSelect}<div class="ms-charts"><div class="ms-chart" id="mf-emb-${gid}" style="min-height:460px"></div><div class="ms-chart" id="mf-shep-${gid}" style="min-height:460px"></div></div>`)}
+      ${studyHtml}
+    </div>`;
+
+    box.querySelectorAll('.acc-item .acc-head').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = btn.closest('.acc-item');
+        const open = !item.classList.contains('open');
+        item.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        item.querySelector('.acc-body').hidden = !open;
+        if (open) item.querySelectorAll('.js-plotly-plot').forEach(el => Plotly.Plots.resize(el));
+      });
+    });
+
+    const drawEmb = (cCol) => plotEmbedding(`mf-emb-${gid}`, `${m.name} (${dimLabel}) — coloré par ${cCol}`, emb.coords, emb.color_vars, cCol, emb.indices, emb.filenames);
+    drawEmb(emb.default_color);
+    const clrEl = $('#clr-' + gid);
+    if (clrEl) clrEl.addEventListener('change', () => drawEmb(clrEl.value));
+
+    plotShepard(`mf-shep-${gid}`, `Diagramme de Shepard — ${m.name}`, emb.shepard, m.dist_corr, col);
+    drawManifoldStudy(gid, r);
+    rendered[gid] = true;
+  }
+
+  const MANIFOLD_STUDY_HINT = {
+    kpca: 'Comparaison des noyaux (RBF, Poly, Cosinus, Sigmoïde) et balayage de gamma',
+    tsne: 'Comparaison de la perplexité et des métriques de distance',
+    isomap: 'Comparaison de k (voisins du graphe géodésique) et des distances',
+    umap: 'Comparaison de k voisins, min_dist et des distances',
+  };
+
+  function drawManifoldStudy(gid, r) {
+    const key = r.results[0].id, lr = r.learners && r.learners[key];
+    if (!lr) return;
+    const ok = lr.variants.filter(v => !v.error), col = ALG_COL[key] || '#14b8a6';
+    if (ok.length && document.getElementById(`mf-var-${gid}`)) {
+      Plotly.newPlot(`mf-var-${gid}`, [
+        { type: 'bar', name: 'Score Composite', x: ok.map(v => v.label), y: ok.map(v => v.quality), marker: { color: ok.map(v => v.id === lr.best_variant ? col : '#94a3b8') } },
+        { type: 'bar', name: 'Trustworthiness', x: ok.map(v => v.label), y: ok.map(v => v.trustworthiness), marker: { color: '#2563eb', opacity: 0.65 } },
+        { type: 'bar', name: 'Continuity', x: ok.map(v => v.label), y: ok.map(v => v.continuity), marker: { color: '#f59e0b', opacity: 0.65 } },
+      ], Object.assign(PLOT(), {
+        barmode: 'group',
+        title: { text: 'Comparaison des variantes', font: { size: 14 } },
+        yaxis: { title: 'Score (0 → 1)', range: [0, 1.05] },
+        xaxis: { tickangle: -25, automargin: true },
+        legend: { orientation: 'h', y: -0.35 },
+        margin: { t: 40, r: 20, b: 85, l: 55 }
+      }), PCFG);
+    }
+    const sw = lr.sweep;
+    if (sw && sw.points && sw.points.length && document.getElementById(`mf-sweep-${gid}`)) {
+      const x = sw.points.map(p => String(p.value));
+      const line = (k, name, color) => ({ type: 'scatter', mode: 'lines+markers', name, x, y: sw.points.map(p => p[k]), line: { color, width: 2.2 }, marker: { size: 7 } });
+      Plotly.newPlot(`mf-sweep-${gid}`, [
+        line('quality', 'Qualité composite', col),
+        line('trustworthiness', 'Trustworthiness', '#2563eb'),
+        line('continuity', 'Continuity', '#f59e0b'),
+        line('dist_corr', 'Shepard ρ', '#10b981'),
+      ], Object.assign(PLOT(), {
+        title: { text: `Sensibilité à ${sw.label}`, font: { size: 14 } },
+        xaxis: { title: sw.label, type: 'category' },
+        yaxis: { title: 'Score', range: [0, 1.05] },
+        legend: { orientation: 'h', y: -0.25 }
+      }), PCFG);
+    }
+  }
+
+  /* ---------- Run single algorithm ---------- */
+  async function runModel(gid) {
+    const btn = $('#run-' + gid), msg = $('#msg-' + gid);
+    btn.disabled = true;
+    msg.textContent = 'Calcul de la variété en cours…';
+    const params = readParams(gid);
+    const study = !!($('#study-' + gid) && $('#study-' + gid).checked);
+    const maxRows = parseInt(($('#rows-' + gid) || {}).value || '1500', 10);
+    const standardize_mode = ($('#exp-' + gid + '-std') || {}).value || 'prep';
+    const pca_dim = ($('#exp-' + gid + '-pca') || {}).value || 'prep';
+    try {
+      const res = await fetch(`/api/model/${encodeURIComponent(ds)}/run`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task: 'manifold', group: gid, models: [gid], params, study, max_rows: maxRows, standardize_mode, pca_dim })
+      });
+      const j = await res.json();
+      if (!res.ok || !j.job_id) throw new Error(j.message || 'Erreur au lancement');
+      for (;;) {
+        await sleep(700);
+        const s = await (await fetch(`/api/model/${encodeURIComponent(ds)}/status/${j.job_id}`)).json();
+        if (s.status === 'running') {
+          msg.textContent = `Calcul… ${s.done}/${s.total}${s.current ? ' · ' + s.current : ''} (${s.elapsed} s)`;
+          continue;
+        }
+        if (s.status === 'error') throw new Error(s.message || 'Erreur');
+        msg.textContent = `✓ Projection terminée en ${s.elapsed} s`;
+        MP.groups[gid].saved = s.result;
+        renderManifold(gid, s.result);
+        $('#res-' + gid).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        break;
+      }
+    } catch (e) {
+      msg.innerHTML = `<span style="color:#dc2626">${esc(e.message)}</span>`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  /* ---------- Global Comparison (k-PCA · t-SNE · Isomap · UMAP) ---------- */
+  let cmpBuilt = false, cmpRes = null;
+
+  function buildCompare() {
+    if (cmpBuilt) return;
+    cmpBuilt = true;
+    $('#panel-compare').innerHTML = `
+      <p class="ms-note" style="margin-top:0">Comparez côte à côte <b>Kernel PCA</b>, <b>t-SNE</b>, <b>Isomap</b> et <b>UMAP</b> sur exactement les mêmes observations standardisées :
+        qualité de voisinage local (<i>Trustworthiness</i>, <i>Continuity</i>, <i>k-NN</i>), structure globale (<i>corrélation de Shepard</i>) et séparation de classes (si cible catégorielle).</p>
+      <div class="ms-ctrl">
+        <label>Dimensions
+          <select id="cmp-dim"><option value="2" selected>2D</option><option value="3">3D (interactif)</option></select>
+        </label>
+        <label>Échantillon max
+          <select id="cmp-rows">${rowOptionsHtml()}</select>
+        </label>
+        ${imgExpHtml('cmp-exp')}
+        <label style="cursor:pointer" title="Teste toutes les variantes de chaque algorithme (plus lent)">
+          <input type="checkbox" id="cmp-study"> 🧪 Auto-optimiser les variantes
+        </label>
+        <button class="btn btn-primary" id="cmp-run">⚖️ Lancer la comparaison (4 algos)</button>
+        <span id="cmp-msg" style="color:var(--text-muted);font-size:.84rem"></span>
+      </div>
+      <div class="ms-res" id="cmp-res" style="display:none"></div>`;
+    $('#cmp-run').addEventListener('click', runCompare);
+    loadSavedCompare();
+  }
+
+  async function loadSavedCompare() {
+    const msg = $('#cmp-msg');
+    msg.textContent = 'Lecture des résultats enregistrés…';
+    try {
+      const j = await (await fetch(`/api/model/${encodeURIComponent(ds)}/manifold/compare/saved`)).json();
+      if (j.status === 'ok' && j.result) {
+        cmpRes = j.result;
+        renderCompare(cmpRes);
+        msg.textContent = `Dernière comparaison enregistrée le ${String(cmpRes.created_at || '').replace('T', ' à ')}.`;
+      } else {
+        msg.textContent = 'Aucune comparaison enregistrée : cliquez sur « Lancer la comparaison ».';
+      }
+    } catch (e) {
+      msg.textContent = 'Prêt à lancer la comparaison.';
+    }
+  }
+
+  async function runCompare() {
+    const btn = $('#cmp-run'), msg = $('#cmp-msg');
+    btn.disabled = true;
+    msg.textContent = 'Démarrage du benchmark…';
+    const body = {
+      n_components: $('#cmp-dim').value,
+      max_rows: parseInt($('#cmp-rows').value, 10),
+      study: !!$('#cmp-study').checked,
+      standardize_mode: ($('#cmp-exp-std') || {}).value || 'prep',
+      pca_dim: ($('#cmp-exp-pca') || {}).value || 'prep',
+      refresh: true,
+    };
+    try {
+      const r = await fetch(`/api/model/${encodeURIComponent(ds)}/manifold/compare/run`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      const j = await r.json();
+      if (j.status !== 'started') throw new Error(j.message || 'Échec du lancement');
+      for (;;) {
+        await sleep(750);
+        const s = await (await fetch(`/api/model/${encodeURIComponent(ds)}/status/${j.job_id}`)).json();
+        if (s.status === 'running') {
+          msg.textContent = `Benchmark ${Math.min(s.done + 1, s.total)}/${s.total}${s.current ? ' · ' + s.current : ''} (${s.elapsed} s)…`;
+          continue;
+        }
+        if (s.status === 'error') throw new Error(s.message || 'Erreur');
+        cmpRes = s.result;
+        break;
+      }
+      msg.textContent = `✓ Benchmark terminé en ${cmpRes.total_seconds} s.`;
+      renderCompare(cmpRes);
+    } catch (e) {
+      msg.innerHTML = `<span style="color:#dc2626">${esc(e.message)}</span>`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function renderCompare(res) {
+    const box = $('#cmp-res');
+    box.style.display = '';
+    const ok = res.results.filter(r => !r.error);
+    const errs = res.results.filter(r => r.error);
+    const hasSil = ok.some(r => r.silhouette != null);
+
+    const bestOf = (k, lo = false) => {
+      const vals = ok.map(r => r[k]).filter(v => v != null);
+      if (!vals.length) return null;
+      return lo ? Math.min(...vals) : Math.max(...vals);
+    };
+    const bQ = bestOf('quality'), bT = bestOf('trustworthiness'), bC = bestOf('continuity'),
+          bK = bestOf('knn_preservation'), bD = bestOf('dist_corr'), bS = bestOf('silhouette'), bTime = bestOf('seconds', true);
+
+    const rows = ok.map(r => `<tr class="${r.id === res.best ? 'best' : ''}">
+      <td><span class="cmp-dot" style="background:${ALG_COL[r.id] || '#14b8a6'}"></span><b>${esc(r.name)}</b>${r.id === res.best ? '<span class="ms-badge">Meilleur</span>' : ''}</td>
+      <td style="text-align:left;font-size:.76rem;color:var(--text-secondary)">${fmtParams(r.params)}</td>
+      <td class="${r.quality === bQ ? 'sx-best' : ''}"><b>${f3(r.quality)}</b></td>
+      <td class="${r.trustworthiness === bT ? 'sx-best' : ''}">${f3(r.trustworthiness)}</td>
+      <td class="${r.continuity === bC ? 'sx-best' : ''}">${f3(r.continuity)}</td>
+      <td class="${r.knn_preservation === bK ? 'sx-best' : ''}">${r.knn_preservation != null ? (r.knn_preservation * 100).toFixed(1) + ' %' : '—'}</td>
+      <td class="${r.dist_corr === bD ? 'sx-best' : ''}">${f3(r.dist_corr)}</td>
+      ${hasSil ? `<td class="${r.silhouette === bS ? 'sx-best' : ''}">${f3(r.silhouette)}</td>` : ''}
+      <td class="${r.seconds === bTime ? 'sx-best' : ''}">${r.seconds} s</td>
+    </tr>`).join('');
+
+    const colorOpts = Object.keys(res.color_vars || {});
+    const dimLabel = `${res.n_components || 2}D`;
+
+    box.innerHTML = `
+      <p style="font-size:.86rem;color:var(--text-secondary);margin:.2rem 0 .8rem">
+        Échantillon commun : <b>${res.n_samples.toLocaleString('fr-FR')}</b> observations · <b>${res.n_features}</b> variables · Projection <b>${dimLabel}</b>
+      </p>
+      <h3 class="ms-h3">1. Tableau comparatif des métriques</h3>
+      <div style="overflow-x:auto"><table class="ms-table">
+        <thead><tr><th>Algorithme</th><th>Hyperparamètres</th><th>Qualité</th><th>Trustworthiness</th><th>Continuity</th><th>k-NN %</th><th>Shepard ρ</th>${hasSil ? '<th>Silhouette</th>' : ''}<th>Durée</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+      ${errs.length ? `<p class="ms-warn">${errs.map(e => `${esc(e.name)} : ${esc(e.error)}`).join('<br>')}</p>` : ''}
+
+      <h3 class="ms-h3" style="margin-top:1.5rem">2. Projections ${dimLabel} côte à côte</h3>
+      ${colorOpts.length ? `<div class="color-bar">
+        <b>🎨 Colorier les 4 projections par :</b>
+        <select id="cmp-clr">${colorOpts.map(c => `<option value="${esc(c)}" ${c === res.default_color ? 'selected' : ''}>${esc(c)}${res.color_vars[c].type === 'cat' ? ' (catégories)' : ''}</option>`).join('')}</select>
+      </div>` : ''}
+      <div class="cmp-grid-4">
+        ${ok.map(r => `<div class="ms-chart" id="cmp-emb-${r.id}" style="min-height:400px"></div>`).join('')}
+      </div>
+
+      <h3 class="ms-h3" style="margin-top:1.5rem">3. Profil comparatif des métriques &amp; rapidité</h3>
+      <div class="ms-charts">
+        <div class="ms-chart" id="cmp-bars"></div>
+        <div class="ms-chart" id="cmp-tradeoff"></div>
+      </div>
+
+      <h3 class="ms-h3" style="margin-top:1.5rem">4. Diagrammes de Shepard (distances d'origine vs projetées)</h3>
+      <div class="cmp-grid-4">
+        ${ok.map(r => `<div class="ms-chart" id="cmp-shep-${r.id}" style="min-height:330px"></div>`).join('')}
+      </div>
+    `;
+
+    const drawAllEmbeddings = (cCol) => {
+      ok.forEach(r => {
+        const emb = res.embeddings[r.id];
+        if (emb) plotEmbedding(`cmp-emb-${r.id}`, `${r.name} (${dimLabel}) — Qualité ${f3(r.quality)}`, emb.coords, res.color_vars, cCol, res.indices, res.filenames);
+      });
+    };
+    drawAllEmbeddings(res.default_color);
+    const clr = $('#cmp-clr');
+    if (clr) clr.addEventListener('change', () => drawAllEmbeddings(clr.value));
+
+    const names = ok.map(r => r.name);
+    Plotly.newPlot('cmp-bars', [
+      { type: 'bar', name: 'Qualité composite', x: names, y: ok.map(r => r.quality), marker: { color: '#14b8a6' } },
+      { type: 'bar', name: 'Trustworthiness', x: names, y: ok.map(r => r.trustworthiness), marker: { color: '#2563eb' } },
+      { type: 'bar', name: 'Continuity', x: names, y: ok.map(r => r.continuity), marker: { color: '#f59e0b' } },
+      { type: 'bar', name: 'k-NN Preservation', x: names, y: ok.map(r => r.knn_preservation), marker: { color: '#a855f7' } },
+      { type: 'bar', name: 'Shepard ρ', x: names, y: ok.map(r => r.dist_corr), marker: { color: '#10b981' } },
+    ], Object.assign(PLOT(), {
+      barmode: 'group',
+      title: { text: 'Fidélité géométrique par algorithme', font: { size: 14 } },
+      yaxis: { title: 'Score (0 → 1)', range: [0, 1.05] },
+      legend: { orientation: 'h', y: -0.25 }
+    }), PCFG);
+
+    Plotly.newPlot('cmp-tradeoff', [{
+      type: 'scatter',
+      mode: 'markers+text',
+      x: ok.map(r => r.seconds),
+      y: ok.map(r => r.quality),
+      text: names,
+      textposition: 'top center',
+      marker: { size: 15, color: ok.map(r => ALG_COL[r.id] || '#14b8a6') },
+      hovertemplate: '<b>%{text}</b><br>Durée : %{x} s<br>Qualité : %{y:.3f}<extra></extra>',
+      showlegend: false,
+    }], Object.assign(PLOT(), {
+      title: { text: 'Compromis Qualité vs Temps de calcul', font: { size: 14 } },
+      xaxis: { title: 'Durée (s)' },
+      yaxis: { title: 'Qualité composite', range: [0, 1.05] },
+    }), PCFG);
+
+    ok.forEach(r => {
+      const emb = res.embeddings[r.id];
+      if (emb && emb.shepard) plotShepard(`cmp-shep-${r.id}`, `Shepard — ${r.name}`, emb.shepard, r.dist_corr, ALG_COL[r.id]);
+    });
+  }
+
+  /* ---------- Sidebar navigation ---------- */
+  function show(gid) {
+    if (gid !== 'compare' && !MP.groups[gid]) gid = Object.keys(MP.groups)[0];
+    $$('#msNav .eda-nav-item').forEach(a => a.classList.toggle('active', a.dataset.panel === gid));
+    $$('.ms-panel').forEach(p => p.classList.toggle('active', p.dataset.g === gid));
+
+    if (gid === 'compare') {
+      $('#msTitle').textContent = 'Comparaison — Kernel PCA · t-SNE · Isomap · UMAP';
+      buildCompare();
+      $$('#panel-compare .js-plotly-plot').forEach(el => { if (el.data) Plotly.Plots.resize(el); });
+      return;
+    }
+
+    $('#msTitle').textContent = MP.groups[gid].title + ' — Manifold Learning';
+    const saved = MP.groups[gid].saved;
+    if (saved && !rendered[gid]) {
+      $('#msg-' + gid).textContent = 'Dernière projection enregistrée affichée ci-dessous.';
+      renderManifold(gid, saved);
+    } else if (rendered[gid]) {
+      $$('#panel-' + gid + ' .js-plotly-plot').forEach(el => { if (el.data) Plotly.Plots.resize(el); });
+    }
+  }
+
+  Object.keys(MP.groups).forEach(buildPanel);
+  $$('#msNav .eda-nav-item').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    history.replaceState(null, '', '#' + a.dataset.panel);
+    show(a.dataset.panel);
+  }));
+  show(location.hash.slice(1));
+})();
+</script>
+{% endif %}
+{% include 'components/fx.html' %}
+</body>
+</html>

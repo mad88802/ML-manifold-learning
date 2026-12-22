@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ current_phase.title }} — {{ active_dataset }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>try{var a=localStorage.getItem('mls.accent');if(a)document.documentElement.dataset.accent=a;if(localStorage.getItem('mls.chartsmode')==='dark')document.documentElement.classList.add('charts-dark')}catch(e){}</script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧭</text></svg>">
+  <style>
+    .mh-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.15rem;margin-top:1.5rem}
+    .mh-card{position:relative;display:flex;flex-direction:column;gap:.65rem;padding:1.45rem 1.55rem;background:var(--bg-card);border:1.5px solid var(--border-subtle);border-radius:18px;box-shadow:var(--shadow-card);text-decoration:none;color:inherit;transition:border-color .2s,box-shadow .2s,transform .2s}
+    a.mh-card:hover{border-color:rgb(var(--ac-1));box-shadow:0 0 0 3px rgb(var(--ac-1) / .15);transform:translateY(-2px)}
+    .mh-card.dis{opacity:.55;cursor:not-allowed}
+    .mh-card.cmp{border-color:rgb(var(--ac-1) / .45);background:linear-gradient(135deg,rgb(var(--ac-1) / .05),rgb(var(--ac-3) / .05))}
+    .mh-ico{width:46px;height:46px;display:grid;place-items:center;font-size:1.45rem;border-radius:14px;background:linear-gradient(135deg,rgb(var(--ac-1)),rgb(var(--ac-3)));color:#fff}
+    .mh-card h2{margin:.15rem 0 0;font-size:1.22rem}
+    .mh-card p{margin:0;color:var(--text-secondary);font-size:.86rem;line-height:1.5}
+    .mh-rec{align-self:flex-start;font-size:.66rem;font-weight:700;padding:.12rem .55rem;border-radius:999px;color:#047857;background:rgb(16 185 129 / .14)}
+    .mh-done{font-size:.78rem;color:#34d399;font-weight:600}
+    .mh-go{margin-top:auto;font-weight:700;font-size:.88rem;color:rgb(var(--ac-1))}
+    .mh-target{margin-top:1.4rem;padding:1.3rem 1.5rem;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:18px;box-shadow:var(--shadow-card)}
+    .mh-target h2{margin:0 0 .8rem;font-size:1.05rem}
+    .mh-target h2 b{color:rgb(var(--ac-1))}
+    .mh-tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem}
+    .mh-tgrid div{background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:10px;padding:.55rem .8rem}
+    .mh-tgrid small{display:block;color:var(--text-muted);font-size:.7rem}
+    .mh-tgrid b{font-size:.95rem;font-variant-numeric:tabular-nums}
+    .mh-vals{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.85rem}
+    .mh-vals span{font-size:.74rem;padding:.2rem .65rem;border-radius:999px;background:rgb(var(--ac-2) / .12);border:1px solid rgb(var(--ac-2) / .3)}
+    .mh-why{margin-top:.9rem;font-size:.86rem;color:var(--text-secondary);line-height:1.5}
+  </style>
+</head>
+<body class="case-detail-page" data-dataset="{{ active_dataset }}">
+<main class="container" style="max-width:1120px;padding-top:2.5rem;padding-bottom:5rem;">
+
+  <div class="topbar">
+    <a href="{{ url_for('view_dataset', dataset_name=active_dataset) }}" class="btn btn-outline">← Pipeline ML</a>
+    <div class="dataset-pill"><img class="pill-cover" src="{{ url_for('dataset_cover', name=active_dataset) }}" alt=""><span>Dataset : <strong>{{ active_dataset }}</strong></span></div>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-top:1.5rem">
+    <h1 style="font-size:1.85rem;margin:0">{{ current_phase.full_title or current_phase.title }}</h1>
+    {% if not error %}
+      <a href="{{ url_for('view_model_task', dataset_name=active_dataset, task='manifold') }}#compare" class="btn btn-primary">⚖️ Comparer les 4 algorithmes ➔</a>
+    {% endif %}
+  </div>
+
+  {% if error %}
+    <section class="section-card" style="margin-top:1.2rem">
+      <p style="color:#f87171">{{ error }}</p>
+      <p><a class="btn btn-outline" href="{{ url_for('view_phase_detail', dataset_name=active_dataset, phase_name='preprocessing') }}">← Prétraitement</a></p>
+    </section>
+  {% else %}
+    <section class="mh-target">
+      <h2>🧭 Espace d'entrée du Manifold Learning : <b>{{ mp.n_features }} dimensions → 2D / 3D</b></h2>
+      <div class="mh-tgrid">
+        <div><small>Observations projetées</small><b>{{ "{:,}".format(mp.n_rows) }}{% if mp.is_subsampled %} / {{ "{:,}".format(mp.n_total) }}{% endif %}</b></div>
+        <div><small>Variables d'entrée (standardisées)</small><b>{{ mp.n_features }} colonnes</b></div>
+        <div><small>Source des données</small><b>{{ 'Prétraitées' if mp.source == 'preprocessed' else 'Brutes' }}</b></div>
+        <div><small>Coloration par défaut</small><b>{{ mp.target or mp.feature_names[0] }}{% if mp.target %} ({{ 'catégorielle' if mp.is_cat_target else 'continue' }}){% endif %}</b></div>
+      </div>
+      <div class="mh-vals">
+        {% if mp.is_image and mp.image_prep %}
+          <span>Résolution : {{ mp.image_prep.resolution }}×{{ mp.image_prep.resolution }} ({{ mp.image_prep.color_mode }})</span>
+          <span>Mise à l'échelle : {{ 'StandardScaler' if mp.image_prep.standardize else 'Normalisé [0, 1]' }}</span>
+          <span>PCA : {{ mp.image_prep.pca_components ~ 'D' if mp.image_prep.pca_components else 'Aucune (pixels bruts)' }}</span>
+          <a href="{{ url_for('view_phase_detail', dataset_name=active_dataset, phase_name='preprocessing') }}" style="font-size:.78rem;align-self:center;margin-left:.3rem">Modifier en Phase 2</a>
+        {% else %}
+          {% for f in mp.feature_names[:14] %}<span>{{ f }}</span>{% endfor %}
+          {% if mp.feature_names|length > 14 %}<span>+{{ mp.feature_names|length - 14 }} autres</span>{% endif %}
+        {% endif %}
+      </div>
+      <p class="mh-why">💡 <b>Principe :</b> Contrairement à l'ACP linéaire, les algorithmes de Manifold Learning (<b>k-PCA</b>, <b>t-SNE</b>, <b>Isomap</b>, <b>UMAP</b>) capturent les structures géométriques non linéaires et les variétés courbes en 2D ou 3D. Leur fidélité est mesurée sans étiquettes via <i>Trustworthiness</i>, <i>Continuity</i>, <i>Préservation k-NN</i> et <i>Corrélation de Shepard</i>.</p>
+    </section>
+
+    {% set icons = {'kpca': '⚛️', 'tsne': '🌀', 'isomap': '🗺️', 'umap': '🌌'} %}
+    <div class="mh-cards">
+      {% for c in mp.cards %}
+        <{{ 'a' if c.available else 'div' }} class="mh-card {{ '' if c.available else 'dis' }}" {% if c.available %}href="{{ url_for('view_model_task', dataset_name=active_dataset, task='manifold') }}#{{ c.id }}"{% endif %}>
+          <div class="mh-ico">{{ icons.get(c.id, '🧭') }}</div>
+          <h2>{{ c.name }}</h2>
+          <p>{{ c.desc }}</p>
+          {% if not c.available %}
+            <span class="mh-done" style="color:#b45309">Indisponible ({{ c.pip }})</span>
+          {% elif c.saved %}
+            <span class="mh-done">✓ Déjà calculé</span>
+          {% else %}
+            <span class="mh-go">Configurer &amp; projeter ➔</span>
+          {% endif %}
+        </{{ 'a' if c.available else 'div' }}>
+      {% endfor %}
+
+      <a class="mh-card cmp" href="{{ url_for('view_model_task', dataset_name=active_dataset, task='manifold') }}#compare">
+        <div class="mh-ico">⚖️</div>
+        <h2>Comparaison (4 algorithmes)</h2>
+        <p>Exécute et compare côte à côte Kernel PCA, t-SNE, Isomap et UMAP sur le même échantillon : embeddings 2D/3D synchronisés, Trustworthiness, Continuity, k-NN et diagrammes de Shepard.</p>
+        <span class="mh-rec">Benchmark complet</span>
+        {% if mp.compare_saved %}<span class="mh-done">✓ Comparaison enregistrée</span>{% else %}<span class="mh-go">Lancer le benchmark ➔</span>{% endif %}
+      </a>
+    </div>
+  {% endif %}
+</main>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% include 'components/fx.html' %}
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phase 2 · Prétraitement Images — {{ active_dataset }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>try{var a=localStorage.getItem('mls.accent');if(a)document.documentElement.dataset.accent=a;if(localStorage.getItem('mls.chartsmode')==='dark')document.documentElement.classList.add('charts-dark')}catch(e){}</script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧹</text></svg>">
+  <style>
+    .ip-card{background:var(--bg-card);border:1.5px solid var(--border-subtle);border-radius:16px;padding:1.3rem 1.45rem;margin-bottom:1.2rem}
+    .ip-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:.8rem}
+    .ip-field{background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:12px;padding:.8rem 1rem}
+    .ip-field label{display:block;font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:.4rem}
+    .ip-field select{width:100%;padding:.4rem .55rem;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-card);color:var(--text-main);font:inherit;font-size:.86rem}
+    .ip-field small{display:block;margin-top:.35rem;font-size:.74rem;color:var(--text-secondary)}
+    .ip-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.8rem;margin:1rem 0}
+    .ip-kpi{background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:12px;padding:.7rem .9rem}
+    .ip-kpi small{display:block;color:var(--text-muted);font-size:.72rem}
+    .ip-kpi b{display:block;font-size:1.15rem;margin-top:.15rem}
+    .ip-prev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.9rem;margin-top:.8rem}
+    .ip-prev{background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:12px;padding:.75rem}
+    .ip-prev-imgs{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.45rem}
+    .ip-prev-imgs img{width:100%;height:100px;object-fit:contain;background:#0b1120;border-radius:8px;image-rendering:pixelated}
+    .ip-prev-imgs span{display:block;text-align:center;font-size:.7rem;color:var(--text-muted);margin-top:.2rem}
+  </style>
+</head>
+<body class="case-detail-page" data-dataset="{{ active_dataset }}">
+  <main class="container" style="max-width:1180px;padding-top:2.2rem;padding-bottom:4.5rem;">
+    <div class="topbar">
+      <a href="{{ url_for('view_dataset', dataset_name=active_dataset) }}" class="btn btn-outline">← Pipeline ML</a>
+      <div class="dataset-pill"><img class="pill-cover" src="{{ url_for('dataset_cover', name=active_dataset) }}" alt=""><span>Dataset Images : <strong>{{ active_dataset }}</strong></span></div>
+      <a href="{{ url_for('view_model_task', dataset_name=active_dataset, task='manifold') }}" class="btn btn-primary" style="margin-left:auto">Phase 3 : Manifold Learning ➔</a>
+    </div>
+
+    <h1 style="font-size:1.85rem;margin:1.3rem 0 .4rem">Phase 2 — Prétraitement des Images &amp; Matrice de Vecteurs</h1>
+    <p style="color:var(--text-secondary);font-size:.9rem;max-width:85ch">
+      Transforme chaque image en vecteur numérique normalisé (ex. <code>64 × 64 = 4 096</code> features), avec option de standardisation (<code>StandardScaler</code>) et de pré-réduction <code>PCA 50D</code> appliquée uniformément aux 4 algorithmes de Manifold Learning.
+    </p>
+
+    {% if error %}
+      <div class="ip-card"><p style="color:#f87171">{{ error }}</p></div>
+    {% else %}
+      <div class="ip-card">
+        <h2 style="margin:0;font-size:1.08rem">Configuration de la matrice d'entrée \(X \in \mathbb{R}^{n \times d}\)</h2>
+        <div class="ip-form">
+          <div class="ip-field">
+            <label for="ip-res">Résolution (Redimensionnement)</label>
+            <select id="ip-res">
+              <option value="32">32 × 32 (1 024 features)</option>
+              <option value="64" selected>64 × 64 (4 096 features — recommandé)</option>
+              <option value="128">128 × 128 (16 384 features)</option>
+            </select>
+            <small>Vérifiez ci-dessous que les structures cérébrales restent visibles.</small>
+          </div>
+          <div class="ip-field">
+            <label for="ip-color">Canal couleur</label>
+            <select id="ip-color">
+              <option value="L" selected>Niveaux de gris (L)</option>
+              <option value="RGB">RGB (3 canaux)</option>
+            </select>
+            <small>Niveaux de gris recommandé pour les IRM.</small>
+          </div>
+          <div class="ip-field">
+            <label for="ip-std">StandardScaler (moyenne 0, std 1)</label>
+            <select id="ip-std">
+              <option value="1" selected>Activé (StandardScaler)</option>
+              <option value="0">Désactivé (pixels normalisés [0, 1])</option>
+            </select>
+            <small>Comparez avec/sans StandardScaler : les pixels de fond ont une variance quasi nulle.</small>
+          </div>
+          <div class="ip-field">
+            <label for="ip-pca">Pré-réduction PCA (expérience séparée)</label>
+            <select id="ip-pca">
+              <option value="0" selected>Aucune (pixels bruts aplatis)</option>
+              <option value="50">PCA 50 composantes (uniforme)</option>
+              <option value="100">PCA 100 composantes (uniforme)</option>
+            </select>
+            <small>Appliquée de manière identique à k-PCA, t-SNE, Isomap et UMAP.</small>
+          </div>
+          <div class="ip-field">
+            <label for="ip-max">Nombre max d'images</label>
+            <select id="ip-max">
+              <option value="0" selected>Toutes ({{ "{:,}".format(eda.n_images) }})</option>
+              <option value="3000">3 000 (stratifié)</option>
+              <option value="1500">1 500 (stratifié rapide)</option>
+            </select>
+            <small>Toutes les images sont conservées si 0.</small>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;margin-top:1.1rem">
+          <button type="button" class="btn btn-primary" id="ip-run">Générer la matrice X &amp; y</button>
+          <span id="ip-msg" style="font-size:.86rem;color:var(--text-muted)"></span>
+        </div>
+      </div>
+
+      <div class="ip-card" id="ip-out" style="{% if not prep %}display:none{% endif %}"></div>
+    {% endif %}
+  </main>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script>
+  (function () {
+    const ds = document.body.dataset.dataset;
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let prep = {{ prep | tojson }};
+
+    if (prep && prep.config) {
+      document.getElementById('ip-res').value = String(prep.config.resolution || 64);
+      document.getElementById('ip-color').value = prep.config.color_mode || 'L';
+      document.getElementById('ip-std').value = prep.config.standardize ? '1' : '0';
+      document.getElementById('ip-pca').value = String(prep.config.pca_components || 0);
+      document.getElementById('ip-max').value = String(prep.config.max_images || 0);
+    }
+
+    function renderPrep(m) {
+      const box = document.getElementById('ip-out');
+      box.style.display = '';
+      const cfg = m.config || {};
+      box.innerHTML = `
+        <h2 style="margin:0 0 .4rem;font-size:1.08rem">Matrice prête : <code>X.shape = (${m.n_images.toLocaleString('fr-FR')}, ${m.n_features.toLocaleString('fr-FR')})</code> · <code>y.shape = (${m.n_images.toLocaleString('fr-FR')},)</code></h2>
+        <div class="ip-kpis">
+          <div class="ip-kpi"><small>Images (n)</small><b>${m.n_images.toLocaleString('fr-FR')}</b></div>
+          <div class="ip-kpi"><small>Features (d)</small><b>${m.n_features.toLocaleString('fr-FR')}${m.pca_explained_pct != null ? ` (PCA ${m.pca_explained_pct}%)` : ''}</b></div>
+          <div class="ip-kpi"><small>Classes (y)</small><b>${m.n_classes}</b></div>
+          <div class="ip-kpi"><small>Pixels fond variance ~0</small><b>${m.zero_var_pixels.toLocaleString('fr-FR')} / ${m.n_raw_features.toLocaleString('fr-FR')}</b></div>
+          <div class="ip-kpi"><small>Normalisation [0, 1]</small><b>${m.pixel_stats.norm_min} → ${m.pixel_stats.norm_max}</b></div>
+          <div class="ip-kpi"><small>Matrice finale (mean ± std)</small><b>${m.pixel_stats.work_mean} ± ${m.pixel_stats.work_std}</b></div>
+        </div>
+        <h3 style="margin:1rem 0 .3rem;font-size:.98rem">Vérification visuelle : Originale vs ${cfg.resolution}×${cfg.resolution} (${cfg.color_mode === 'RGB' ? 'RGB' : 'Niveaux de gris'})</h3>
+        <div class="ip-prev-grid">
+          ${(m.previews || []).map(p => `
+            <div class="ip-prev">
+              <div style="font-size:.82rem;font-weight:700">${esc(p.label)} <span style="color:var(--text-muted);font-weight:400">· ${esc(p.filename)}</span></div>
+              <div class="ip-prev-imgs">
+                <div><img src="/api/image-file/${encodeURIComponent(ds)}/${p.idx}" alt=""><span>Originale</span></div>
+                <div><img src="${p.processed_b64}" alt=""><span>${cfg.resolution}×${cfg.resolution} normalisée</span></div>
+              </div>
+            </div>`).join('')}
+        </div>
+        <div style="margin-top:1.2rem">
+          <a href="/dataset/${encodeURIComponent(ds)}/phase/model/manifold" class="btn btn-primary">Phase 3 : Appliquer k-PCA · t-SNE · Isomap · UMAP ➔</a>
+        </div>`;
+    }
+
+    if (prep) renderPrep(prep);
+
+    document.getElementById('ip-run')?.addEventListener('click', async () => {
+      const btn = document.getElementById('ip-run'), msg = document.getElementById('ip-msg');
+      btn.disabled = true;
+      msg.textContent = 'Conversion des images en vecteurs numériques en cours…';
+      try {
+        const res = await fetch(`/api/image-prep/${encodeURIComponent(ds)}/run`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            resolution: parseInt(document.getElementById('ip-res').value, 10),
+            color_mode: document.getElementById('ip-color').value,
+            standardize: document.getElementById('ip-std').value === '1',
+            pca_components: parseInt(document.getElementById('ip-pca').value, 10),
+            max_images: parseInt(document.getElementById('ip-max').value, 10),
+          })
+        });
+        const j = await res.json();
+        if (!res.ok || j.status !== 'ok') throw new Error(j.message || 'Erreur');
+        msg.textContent = `✓ Matrice (${j.meta.n_images} × ${j.meta.n_features}) enregistrée.`;
+        renderPrep(j.meta);
+      } catch (e) {
+        msg.innerHTML = `<span style="color:#dc2626">${esc(e.message)}</span>`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  })();
+  </script>
+  {% include 'components/fx.html' %}
+</body>
+</html>

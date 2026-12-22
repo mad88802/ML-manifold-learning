@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ current_phase.title }} — {{ active_dataset }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>try{var a=localStorage.getItem('mls.accent');if(a)document.documentElement.dataset.accent=a;if(localStorage.getItem('mls.chartsmode')==='dark')document.documentElement.classList.add('charts-dark')}catch(e){}</script>
+  <style>
+    .fp-pager{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap;margin-top:1.6rem;padding-top:1.1rem;border-top:1px solid var(--border-subtle)}
+    .fp-desc{margin:.2rem 0 1rem;color:var(--text-secondary);font-size:.86rem;max-width:80ch}
+    .fp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin:1rem 0}
+    .fp-grid label.fp-f{display:flex;flex-direction:column;gap:.35rem;font-size:.82rem;color:var(--text-secondary)}
+    .fp-grid select,.fp-grid input[type=number]{padding:.5rem .6rem;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-input);color:var(--text-main);font:inherit}
+    .fp-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.8rem}
+    .fp-mode{position:relative;display:flex;flex-direction:column;gap:.3rem;padding:.9rem 1rem;background:var(--bg-input);border:1.5px solid var(--border-subtle);border-radius:14px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+    .fp-mode input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+    .fp-mode b{font-size:.95rem}.fp-mode small{color:var(--text-muted);font-size:.78rem;line-height:1.35}
+    .fp-mode.on{border-color:rgb(var(--ac-1));box-shadow:0 0 0 3px rgb(var(--ac-1) / .15)}
+    .fp-mode.dis{opacity:.5;cursor:not-allowed}.fp-mode.dis input{cursor:not-allowed}
+    .fp-xhead{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin:1.2rem 0 .6rem}
+    .fp-xhead b{font-size:.9rem}
+    .fp-mini{padding:.25rem .65rem;font:inherit;font-size:.76rem;font-weight:600;color:var(--text-muted);background:transparent;border:1px solid var(--border-subtle);border-radius:999px;cursor:pointer;margin-left:.3rem}
+    .fp-mini:hover{color:var(--text-main);border-color:rgb(var(--ac-2) / .5)}
+    .fp-mini.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,rgb(var(--ac-1)),rgb(var(--ac-3)))}
+    .fp-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.5rem;max-height:300px;overflow:auto;padding:.2rem}
+    .fp-col{display:flex;align-items:center;gap:.55rem;padding:.5rem .7rem;font-size:.82rem;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:10px;cursor:pointer;min-width:0}
+    .fp-col span.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .fp-col.off{opacity:.5}
+    .fp-tag{flex:none;font-size:.64rem;font-weight:700;padding:.08rem .4rem;border-radius:999px;color:#0369a1;background:rgb(14 165 233 / .14)}
+    .fp-pills{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem;font-size:.82rem}
+    .fp-pill{padding:.25rem .7rem;border-radius:999px;background:rgb(var(--ac-2) / .12);border:1px solid rgb(var(--ac-2) / .3)}
+    .fp-chips{display:flex;gap:.5rem;flex-wrap:wrap;margin:.2rem 0 .9rem;align-items:center}
+    .fp-chip{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .5rem .3rem .8rem;font-size:.82rem;font-weight:700;border-radius:999px;background:rgb(var(--ac-2) / .12);border:1px solid rgb(var(--ac-2) / .35)}
+    .fp-chip button{border:0;background:transparent;color:var(--text-muted);cursor:pointer;font-size:1rem;line-height:1;padding:0 .25rem}
+    .fp-chip button:hover{color:var(--text-main)}
+    .fp-add{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.4rem}
+    .fp-add input{width:6.5rem;padding:.45rem .6rem;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-input);color:var(--text-main);font:inherit}
+    .fp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem;margin:1rem 0}
+    .fp-stat{background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:10px;padding:.6rem .8rem}
+    .fp-stat small{color:var(--text-muted);font-size:.72rem}
+    .fp-stat b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+    .fp-table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.4rem 0 1rem}
+    .fp-table th,.fp-table td{padding:.45rem .6rem;text-align:left;border-bottom:1px solid var(--border-subtle);font-variant-numeric:tabular-nums}
+    .fp-table th{color:var(--text-muted);font-weight:600;font-size:.74rem}
+    .fp-scroll{overflow:auto;border:1px solid var(--border-subtle);border-radius:10px;max-height:260px}
+    .fp-scroll .fp-table{margin:0;white-space:nowrap}
+    .fp-scroll th{position:sticky;top:0;background:var(--bg-card)}
+    .fp-note{color:var(--text-muted);font-size:.82rem;margin-top:.8rem}
+    .fp-warn{margin:.8rem 0 0;padding:.55rem .8rem;font-size:.82rem;color:#b45309;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);border-radius:10px}
+    .fp-ok{margin:.8rem 0 0;padding:.55rem .8rem;font-size:.82rem;color:#047857;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);border-radius:10px}
+    .fp-actions{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin-top:1.2rem}
+    .fp-tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
+    .fp-sec{margin:1.5rem 0 .2rem;padding-top:1.2rem;border-top:1px solid var(--border-subtle)}
+    .fp-sec h3{margin:0;font-size:1rem}
+    .fp-strats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.8rem;margin-top:.8rem}
+    .fp-strat{position:relative;display:flex;flex-direction:column;gap:.3rem;padding:.9rem 1rem;background:var(--bg-input);border:1.5px solid var(--border-subtle);border-top:4px solid var(--sc);border-radius:14px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+    .fp-strat input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+    .fp-strat b{font-size:.92rem;display:flex;align-items:center;gap:.45rem}
+    .fp-strat b i{font-style:normal;margin-left:auto;width:1.15rem;height:1.15rem;border-radius:6px;border:1.5px solid var(--border-subtle);display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;color:transparent}
+    .fp-strat small{color:var(--text-muted);font-size:.78rem;line-height:1.4}
+    .fp-strat.on{border-color:var(--sc);box-shadow:0 0 0 3px color-mix(in srgb,var(--sc) 18%,transparent)}
+    .fp-strat.on b i{background:var(--sc);border-color:var(--sc);color:#fff}
+    .fp-hz{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem}
+    .fp-hz .fp-mini{margin:0;padding:.4rem .95rem;font-size:.84rem}
+    .fp-hz[hidden]{display:none}
+  </style>
+</head>
+<body class="case-detail-page eda-page pp-page" data-dataset="{{ active_dataset }}" style="margin: 0; padding: 0;">
+<div style="max-width: 1400px; margin: 1.5rem auto 0; padding: 0 1.5rem;">
+    <div class="topbar" style="margin-bottom: 1.25rem;">
+      <a href="{{ url_for('view_dataset', dataset_name=active_dataset) }}" class="btn btn-outline">← Pipeline ML</a>
+      <div class="dataset-pill"><img class="pill-cover" src="{{ url_for('dataset_cover', name=active_dataset) }}" alt=""><span>Dataset : <strong>{{ active_dataset }}</strong></span></div>
+    </div>
+  </div>
+
+  <div class="eda-page-wrapper">
+  {% if error %}
+    <section class="section-card empty-phase">
+      <div class="empty-phase-icon">⚠️</div>
+      <h1 style="margin-top:.8rem;">Données illisibles</h1>
+      <p style="max-width:62ch; margin-left:auto; margin-right:auto;">{{ error }}</p>
+      <a href="{{ url_for('upload_page') }}" class="btn btn-primary">Réimporter le fichier</a>
+    </section>
+  {% elif not fp.default_target %}
+    <section class="section-card empty-phase">
+      <div class="empty-phase-icon">⚠️</div>
+      <h1 style="margin-top:.8rem;">Aucune variable numérique</h1>
+      <p style="max-width:62ch; margin-left:auto; margin-right:auto;">Le forecasting par fenêtre glissante a besoin d'au moins une variable numérique.</p>
+      <a href="{{ url_for('view_phase_detail', dataset_name=active_dataset, phase_name='preprocessing') }}" class="btn btn-primary">← Prétraitement</a>
+    </section>
+  {% else %}
+    <div class="eda-layout">
+
+      <!-- ============ LEFT SIDEBAR : étapes ============ -->
+      <aside class="eda-sidebar">
+        <div class="eda-sidebar-section-title"><span>Étapes de la préparation</span><span class="eda-sidebar-step-badge">3</span></div>
+        <nav class="eda-nav-list" id="fpNav">
+          <a href="#fp-type" class="eda-nav-item active" data-panel="type">
+            <span class="eda-nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M3 21h18"/></svg></span>
+            <div class="eda-nav-text"><span class="eda-nav-title">Type de prévision</span><small class="pp-nav-sub" id="sd-type"></small></div>
+            <span class="eda-nav-arrow" aria-hidden="true">&rsaquo;</span>
+          </a>
+          <a href="#fp-windows" class="eda-nav-item" data-panel="windows">
+            <span class="eda-nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M14 5v14"/></svg></span>
+            <div class="eda-nav-text"><span class="eda-nav-title">Fenêtres et stratégies</span><small class="pp-nav-sub" id="sd-windows"></small></div>
+            <span class="eda-nav-arrow" aria-hidden="true">&rsaquo;</span>
+          </a>
+          <a href="#fp-generate" class="eda-nav-item" data-panel="generate">
+            <span class="eda-nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13l6 6M15 13l-6 6"/></svg></span>
+            <div class="eda-nav-text"><span class="eda-nav-title">Aperçu et génération xlsx</span><small class="pp-nav-sub" id="sd-generate"></small></div>
+            <span class="eda-nav-arrow" aria-hidden="true">&rsaquo;</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- ============ RIGHT : un panneau à la fois ============ -->
+      <main class="eda-main-content">
+        <div class="eda-content-header" style="margin-bottom: 1.5rem; padding-bottom: 0.75rem;">
+          <div><h1 class="eda-content-title" id="fpTitle" style="font-size: 1.85rem;">Type de prévision</h1>
+            {% if fp.dataset_type != 'time_series' %}<p style="color:var(--text-secondary);margin:.3rem 0 0;font-size:.85rem">Ce dataset n'est pas détecté comme une série temporelle : les lignes sont prises dans leur ordre actuel.</p>{% endif %}</div>
+        </div>
+
+        <!-- 1 · Univarié / multivarié -->
+        <section class="pp-panel-view" id="fp-type" data-panel="type">
+          <div class="section-card">
+            <div class="fp-modes" id="f-modes"></div>
+            <div class="fp-grid">
+              <label class="fp-f">y — Variable à prévoir
+                <select id="f-target">{% for c in fp.numeric_columns %}<option value="{{ c }}" {{ 'selected' if c == fp.config.target }}>{{ c }}</option>{% endfor %}</select>
+              </label>
+            </div>
+            <div id="f-exo-wrap" hidden>
+              <div class="fp-xhead">
+                <b>Variables exogènes <span id="f-xcount" class="fp-tag"></span></b>
+                <span><button type="button" class="fp-mini" id="f-all">Tout sélectionner</button><button type="button" class="fp-mini" id="f-none">Aucune</button></span>
+              </div>
+              <div class="fp-cols" id="f-cols"></div>
+            </div>
+            <div class="fp-pills" id="f-pills"></div>
+            <div class="fp-pager"><span></span><button type="button" class="btn btn-primary" data-go="windows">Suivant : fenêtres</button></div>
+          </div>
+        </section>
+
+        <!-- 2 · Fenêtres -->
+        <section class="pp-panel-view" id="fp-windows" data-panel="windows" hidden>
+          <div class="section-card">
+            <p class="fp-desc">Chaque taille de fenêtre W donne un dataset : W valeurs passées en entrée, la valeur à prévoir en sortie. Jusqu'à {{ fp.limits.max_windows }} fenêtres.</p>
+            <div class="fp-chips" id="f-chips"></div>
+            <div class="fp-add">
+              <input type="number" id="f-wnew" min="1" max="{{ fp.limits.max_window }}" placeholder="W…">
+              <button type="button" class="fp-mini" id="f-wadd" style="margin:0">Ajouter</button>
+              <button type="button" class="fp-mini" id="f-wreset" style="margin:0">Valeurs par défaut</button>
+            </div>
+            <div class="fp-sec">
+              <h3>Stratégie de prévision</h3>
+              <p class="fp-desc" style="margin:.3rem 0 0">Choisissez une ou plusieurs façons de prévoir. Elles déterminent les colonnes cibles de chaque feuille.</p>
+              <div class="fp-strats" id="f-strats"></div>
+            </div>
+            <div id="f-hz-wrap">
+              <div class="fp-sec" style="border-top:0;padding-top:0;margin-top:1.3rem">
+                <h3>Horizons multi-pas</h3>
+                <p class="fp-desc" style="margin:.3rem 0 0">Nombre de pas à prévoir pour le multi-pas récursif et le multi-pas one-shot.</p>
+              </div>
+              <div class="fp-hz" id="f-hz"></div>
+            </div>
+            <p class="fp-note" id="f-hz-note"></p>
+            <div class="fp-pager"><button type="button" class="btn btn-outline" data-go="type">Précédent</button><button type="button" class="btn btn-primary" data-go="generate">Suivant : aperçu</button></div>
+          </div>
+        </section>
+
+        <!-- 3 · Aperçu + génération -->
+        <section class="pp-panel-view" id="fp-generate" data-panel="generate" hidden>
+          <div class="section-card" id="f-result"></div>
+          <div class="section-card" style="margin-top:1.2rem">
+            <div class="fp-actions" style="margin-top:0">
+              <button class="btn btn-primary" id="f-gen">Générer le fichier xlsx</button>
+              <input type="file" id="f-import-file" accept=".xlsx" hidden>
+              <button type="button" class="btn btn-outline" id="f-import">Importer un fichier xlsx</button>
+              <a class="btn btn-outline" id="f-dl" href="{{ url_for('api_forecast_prep_download', dataset_name=active_dataset) }}" {% if not fp.generated %}hidden{% endif %}>Télécharger le xlsx</a>
+              <a class="btn btn-outline" id="f-next" href="{{ url_for('view_phase_detail', dataset_name=active_dataset, phase_name='split') }}">Train / Test Split ➔</a>
+              <button type="button" class="btn btn-outline" data-go="windows">Précédent</button>
+            </div>
+            <div id="f-msg"></div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  {% endif %}
+  </div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% if not error and fp and fp.default_target %}
+<script>
+(function () {
+  const ds = document.body.dataset.dataset;
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = n => Number(n).toLocaleString('fr-FR');
+  const FP = {{ fp | tojson }};
+  const L = FP.limits;
+  const numeric = FP.numeric_columns;
+  let mode = FP.config.mode;
+  let windows = FP.config.windows.slice();
+  let strategies = FP.config.strategies.slice();
+  let horizons = FP.config.horizons.slice();
+  let selected = new Set(FP.config.features);
+  let generated = FP.generated, stale = FP.stale;
+  let curWin = null, lastPreview = FP.preview;
+
+  const target = () => $('#f-target').value;
+  const exoList = () => numeric.filter(c => c !== target() && selected.has(c));
+  const exoAll = () => numeric.filter(c => c !== target());
+  const isMulti = () => strategies.includes('recursive') || strategies.includes('oneshot');
+  const cfg = () => ({ mode, target: target(), features: exoList(), windows, strategies, horizons: isMulti() ? horizons : [] });
+  const STRATS = [
+    { id: 'one_step',  t: 'One-step',            c: '#8b5cf6', d: "Prévoit la valeur suivante y(t+1) à partir des valeurs réelles." },
+    { id: 'recursive', t: 'Multi-pas récursif',  c: '#f59e0b', d: "Un seul modèle one-step appliqué H fois : chaque prévision est réinjectée dans la fenêtre. Les erreurs s'accumulent." },
+    { id: 'oneshot',   t: 'Multi-pas one-shot',  c: '#10b981', d: "Un seul modèle à sortie vectorielle (MIMO) qui prédit y(t+1) … y(t+H) d'un coup, sans réinjection." }
+  ];
+  const STRAT_SHORT = { one_step: 'One-step', recursive: 'Récursif', oneshot: 'One-shot' };
+  const TITLES = { type: 'Type de prévision', windows: 'Fenêtres et stratégies', generate: 'Aperçu et génération xlsx' };
+  function side(k, t) { const el = $('#sd-' + k); if (el) el.textContent = t; }
+
+  /* ---- sidebar : un panneau à la fois ---- */
+  function showPanel(key) {
+    if (!TITLES[key]) key = 'type';
+    $$('.pp-panel-view').forEach(p => p.hidden = p.dataset.panel !== key);
+    $$('#fpNav .eda-nav-item').forEach(a => a.classList.toggle('active', a.dataset.panel === key));
+    $('#fpTitle').textContent = TITLES[key];
+    try { history.replaceState(null, '', '#fp-' + key); } catch (e) {}
+  }
+  $$('#fpNav .eda-nav-item').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); showPanel(a.dataset.panel); }));
+  $$('[data-go]').forEach(b => b.addEventListener('click', () => { showPanel(b.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+
+  /* ---- 1 : type, cible, exogènes ---- */
+  const MODES = [
+    { id: 'univariate', t: 'Univarié', d: "Seules les W dernières valeurs de la variable à prévoir servent d'entrées." },
+    { id: 'multivariate', t: 'Multivarié', d: "Les W dernières valeurs de la variable à prévoir et des variables exogènes choisies servent d'entrées." }
+  ];
+  function renderModes() {
+    const noExo = exoAll().length === 0;
+    if (noExo && mode === 'multivariate') mode = 'univariate';
+    $('#f-modes').innerHTML = MODES.map(m => {
+      const dis = m.id === 'multivariate' && noExo;
+      return `<label class="fp-mode ${mode === m.id ? 'on' : ''} ${dis ? 'dis' : ''}"><input type="radio" name="fmode" value="${m.id}" ${mode === m.id ? 'checked' : ''} ${dis ? 'disabled' : ''}>
+        <b>${m.t}</b><small>${m.d}${dis ? ' <i>(indisponible : il n\'y a pas d\'autre variable numérique)</i>' : ''}</small></label>`;
+    }).join('');
+    $$('input[name=fmode]').forEach(r => r.addEventListener('change', () => { mode = r.value; renderAll(); preview(); }));
+    $('#f-exo-wrap').hidden = mode !== 'multivariate';
+  }
+  function renderCols() {
+    const y = target();
+    $('#f-cols').innerHTML = numeric.filter(c => c !== y).map(c => {
+      const on = selected.has(c);
+      return `<label class="fp-col ${on ? '' : 'off'}"><input type="checkbox" data-c="${esc(c)}" ${on ? 'checked' : ''}>
+        <span class="nm" title="${esc(c)}">${esc(c)}</span><span class="fp-tag">num</span></label>`;
+    }).join('');
+    $$('#f-cols input').forEach(cb => cb.addEventListener('change', () => {
+      cb.checked ? selected.add(cb.dataset.c) : selected.delete(cb.dataset.c);
+      cb.closest('.fp-col').classList.toggle('off', !cb.checked);
+      if (exoList().length === 0 && mode === 'multivariate') { mode = 'univariate'; renderAll(); } else summary();
+      preview();
+    }));
+    $('#f-xcount').textContent = exoList().length + ' / ' + exoAll().length;
+  }
+  function summary() {
+    const x = exoList();
+    $('#f-pills').innerHTML = `<span class="fp-pill"><b>y</b> : ${esc(target())}</span>` +
+      `<span class="fp-pill"><b>Type</b> : ${mode === 'multivariate' ? 'multivarié' : 'univarié'}</span>` +
+      (mode === 'multivariate' ? `<span class="fp-pill"><b>Exogènes</b> : ${x.length}</span>` : '');
+    $('#f-xcount').textContent = x.length + ' / ' + exoAll().length;
+    side('type', (mode === 'multivariate' ? 'Multivarié · ' + x.length + ' exogène' + (x.length > 1 ? 's' : '') : 'Univarié') + ' · y : ' + target());
+  }
+
+  /* ---- 2 : fenêtres ---- */
+  function renderWindows() {
+    $('#f-chips').innerHTML = windows.map(w => `<span class="fp-chip">W = ${w}<button type="button" data-w="${w}" title="Retirer" aria-label="Retirer W = ${w}">×</button></span>`).join('') ||
+      '<span class="fp-note" style="margin:0">Aucune fenêtre : ajoutez-en au moins une.</span>';
+    $$('#f-chips button').forEach(b => b.addEventListener('click', () => { windows = windows.filter(w => w !== +b.dataset.w); renderWindows(); preview(); }));
+    sideWindows();
+  }
+  function sideWindows() {
+    if (!windows.length) { side('windows', 'aucune fenêtre'); return; }
+    side('windows', 'W = ' + windows.join(', ') + ' · ' + strategies.map(s => STRAT_SHORT[s]).join(' + ') + (isMulti() && horizons.length ? ' · H = ' + horizons.join(', ') : ''));
+  }
+  function renderStrategies() {
+    $('#f-strats').innerHTML = STRATS.map(s => {
+      const on = strategies.includes(s.id);
+      return `<label class="fp-strat ${on ? 'on' : ''}" style="--sc:${s.c}"><input type="checkbox" value="${s.id}" ${on ? 'checked' : ''}>
+        <b>${s.t}<i>✓</i></b><small>${s.d}</small></label>`;
+    }).join('');
+    $$('#f-strats input').forEach(cb => cb.addEventListener('change', () => {
+      const next = STRATS.map(s => s.id).filter(id => id === cb.value ? cb.checked : strategies.includes(id));
+      if (!next.length) { cb.checked = true; return; }                       /* au moins une stratégie */
+      strategies = next;
+      if (isMulti() && !horizons.length) horizons = FP.horizons.slice();
+      renderStrategies(); renderHorizons(); sideWindows(); preview();
+    }));
+  }
+  function renderHorizons() {
+    const multi = isMulti();
+    $('#f-hz-wrap').hidden = !multi;
+    $('#f-hz').innerHTML = FP.horizons.map(h => `<button type="button" class="fp-mini ${horizons.includes(h) ? 'on' : ''}" data-h="${h}" aria-pressed="${horizons.includes(h)}">H = ${h}</button>`).join('');
+    $$('#f-hz button').forEach(b => b.addEventListener('click', () => {
+      const h = +b.dataset.h;
+      if (horizons.includes(h) && horizons.length === 1) return;              /* au moins un horizon */
+      horizons = horizons.includes(h) ? horizons.filter(x => x !== h) : horizons.concat(h).sort((a, c) => a - c);
+      renderHorizons(); sideWindows(); preview();
+    }));
+    const K = cfg().horizons.length && strategies.includes('oneshot') ? Math.max(...horizons) : 1;
+    $('#f-hz-note').textContent = !multi
+      ? 'One-step seul : chaque feuille a une seule cible, y(t+1).'
+      : (strategies.includes('oneshot')
+        ? `Chaque feuille contient les cibles y(t+1) … y(t+${K}) : le one-step utilise y(t+1), le one-shot utilise les H premières cibles (H = ${horizons.join(', ')}), et le récursif réutilise le modèle one-step.`
+        : 'Le récursif réutilise un modèle one-step : chaque feuille garde une seule cible, y(t+1). Les horizons servent à l\'évaluation.');
+  }
+  function addWindow() {
+    const v = parseInt($('#f-wnew').value, 10);
+    const msg = $('#f-msg');
+    if (!(v >= 1 && v <= L.max_window)) { msg.innerHTML = `<p class="fp-warn">La taille de fenêtre doit être comprise entre 1 et ${L.max_window}.</p>`; return; }
+    if (windows.length >= L.max_windows && !windows.includes(v)) { msg.innerHTML = `<p class="fp-warn">Maximum ${L.max_windows} fenêtres.</p>`; return; }
+    msg.innerHTML = '';
+    if (!windows.includes(v)) windows = windows.concat(v).sort((a, b) => a - b);
+    $('#f-wnew').value = ''; renderWindows(); preview();
+  }
+
+  /* ---- 3 : aperçu ---- */
+  function renderPreview(p) {
+    lastPreview = p;
+    const wins = p.windows;
+    if (!curWin || !wins.some(w => w.window === curWin)) curWin = wins.length ? wins[0].window : null;
+    const sheets = wins.filter(w => w.n_rows > 0).length;
+    side('generate', sheets + ' feuille' + (sheets > 1 ? 's' : '') + ' · ' + fmt(wins.reduce((a, w) => a + w.n_rows, 0)) + ' lignes');
+    const rows = wins.map(w => `<tr><td><b>${esc(w.sheet)}</b></td><td>${fmt(w.n_inputs)}</td><td>${fmt(w.n_targets)}</td><td>${fmt(w.n_columns)}</td><td>${fmt(w.n_rows)}</td><td>${w.n_dropped ? fmt(w.n_dropped) : '—'}</td></tr>`).join('');
+    const tabs = wins.map(w => `<button type="button" class="fp-mini ${w.window === curWin ? 'on' : ''}" data-w="${w.window}">${esc(w.sheet)}</button>`).join('');
+    const smp = curWin != null ? p.samples[String(curWin)] : null;
+    const table = smp && smp.rows.length
+      ? `<div class="fp-scroll"><table class="fp-table"><thead><tr>${smp.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${smp.rows.map(r => `<tr>${r.map(v => `<td>${v === null ? '' : esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+      : '<p class="fp-note">Aucune ligne pour cette fenêtre : la série est trop courte.</p>';
+    $('#f-result').innerHTML = `
+      <div class="fp-stats">
+        <div class="fp-stat"><small>Type</small><b>${cfg().mode === 'multivariate' ? 'Multivarié' : 'Univarié'}</b></div>
+        <div class="fp-stat"><small>Cible</small><b>${esc(cfg().target)}</b></div>
+        <div class="fp-stat"><small>Stratégies</small><b>${strategies.map(s => STRAT_SHORT[s]).join(' · ')}</b></div>
+        <div class="fp-stat"><small>Horizons multi-pas</small><b>${isMulti() ? horizons.join(' · ') : '—'}</b></div>
+        <div class="fp-stat"><small>Feuilles (datasets)</small><b>${sheets}</b></div>
+      </div>
+      <table class="fp-table"><thead><tr><th>Feuille</th><th>Entrées</th><th>Cibles</th><th>Colonnes</th><th>Lignes</th><th>Lignes écartées</th></tr></thead><tbody>${rows}</tbody></table>
+      ${p.notes.map(n => `<p class="fp-warn">${esc(n)}</p>`).join('')}
+      <h3 style="margin:1.2rem 0 .2rem">Premières lignes</h3>
+      <div class="fp-tabs">${tabs}</div>${table}
+      <p class="fp-note">Colonnes : <b>date</b> (date de la première cible), valeurs d'entrée de t-(W-1) à t, puis les cibles y(t+1)${cfg().strategies.includes('oneshot') && Math.max(...cfg().horizons) > 1 ? ' … y(t+' + Math.max(...cfg().horizons) + ')' : ''}. Les fenêtres contenant une valeur manquante, en entrée ou en cible, sont écartées.</p>`;
+    $$('#f-result .fp-tabs button').forEach(b => b.addEventListener('click', () => { curWin = +b.dataset.w; renderPreview(lastPreview); }));
+    $('#f-gen').disabled = !!p.blocked;
+    status();
+  }
+  function status() {
+    const msg = $('#f-msg');
+    if (msg.dataset.busy) return;
+    if (generated) {
+      const when = String(generated.created_at).replace('T', ' à ');
+      msg.innerHTML = stale
+        ? `<p class="fp-warn">Le fichier généré le ${esc(when)} date d'avant le dernier prétraitement : régénérez-le.</p>`
+        : `<p class="fp-ok">✓ ${esc(generated.file)} généré le ${esc(when)} (${generated.sheets.length} feuille${generated.sheets.length > 1 ? 's' : ''}).</p>`;
+    } else {
+      msg.innerHTML = '<p class="fp-note">Pas encore généré.</p>';
+    }
+  }
+
+  async function post(path) {
+    const res = await fetch(`/api/forecast-prep/${encodeURIComponent(ds)}/${path}`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cfg())
+    });
+    const j = await res.json();
+    if (j.status !== 'ok') throw new Error(j.message || 'Erreur');
+    return j;
+  }
+  let timer = null;
+  function preview() {
+    clearTimeout(timer);
+    if (!windows.length) {                       /* le serveur remplacerait une liste vide par les valeurs par défaut */
+      $('#f-result').innerHTML = '<p class="fp-warn">Ajoutez au moins une fenêtre pour générer un dataset.</p>';
+      $('#f-gen').disabled = true; side('generate', 'aucune feuille');
+      return;
+    }
+    timer = setTimeout(async () => {
+      try { renderPreview((await post('preview')).preview); }
+      catch (e) { $('#f-result').innerHTML = `<p class="fp-warn">${esc(e.message)}</p>`; $('#f-gen').disabled = true; }
+    }, 200);
+  }
+
+  function renderAll() { renderModes(); renderCols(); summary(); renderWindows(); renderStrategies(); renderHorizons(); }
+
+  $('#f-target').addEventListener('change', () => { selected = new Set(exoAll()); renderAll(); preview(); });
+  $('#f-all').addEventListener('click', () => { selected = new Set(exoAll()); renderAll(); preview(); });
+  $('#f-none').addEventListener('click', () => { selected = new Set(); mode = 'univariate'; renderAll(); preview(); });
+  $('#f-wadd').addEventListener('click', addWindow);
+  $('#f-wnew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addWindow(); } });
+  $('#f-wreset').addEventListener('click', () => { windows = FP.default_windows.slice(); renderWindows(); preview(); });
+
+  $('#f-import').addEventListener('click', () => $('#f-import-file').click());
+  $('#f-import-file').addEventListener('change', async () => {
+    const file = $('#f-import-file').files[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append('file', file);
+    form.append('config', JSON.stringify(cfg()));
+    const msg = $('#f-msg');
+    msg.innerHTML = '<p class="fp-note">Import du fichier xlsx...</p>';
+    try {
+      const res = await fetch(`/api/forecast-prep/${encodeURIComponent(ds)}/import`, { method: 'POST', body: form });
+      const j = await res.json();
+      if (j.status !== 'ok') throw new Error(j.message || 'Import impossible');
+      generated = j.generated; stale = false;
+      $('#f-dl').hidden = false;
+      status();
+    } catch (e) { msg.innerHTML = `<p class="fp-warn">${esc(e.message)}</p>`; }
+    $('#f-import-file').value = '';
+  });
+
+  $('#f-gen').addEventListener('click', async () => {
+    const btn = $('#f-gen'), msg = $('#f-msg');
+    btn.disabled = true; msg.dataset.busy = '1';
+    msg.innerHTML = '<p class="fp-note">Génération du fichier xlsx… cela peut prendre un moment pour les grands datasets.</p>';
+    try {
+      const j = await post('generate');
+      generated = j.generated; stale = false;
+      $('#f-dl').hidden = false;
+      delete msg.dataset.busy; status();
+    } catch (e) {
+      delete msg.dataset.busy;
+      msg.innerHTML = `<p class="fp-warn">${esc(e.message)}</p>`;
+    }
+    btn.disabled = !!(lastPreview && lastPreview.blocked);
+  });
+
+  renderAll();
+  if (lastPreview) renderPreview(lastPreview);
+  showPanel((location.hash || '').replace('#fp-', ''));
+})();
+</script>
+{% endif %}
+{% include 'components/fx.html' %}
+</body>
+</html>
